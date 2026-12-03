@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script id="fase23-deep">window.__mpDeep=/[?&]vista=/.test(location.search);window.__mpRec=/[#&]type=recovery/.test(location.hash);</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com https://appleid.cdn-apple.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; manifest-src 'self' data:; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src blob:; media-src 'self' blob:; base-uri 'self'; frame-src blob: https://thefortyresidence.substack.com https://login.microsoftonline.com https://accounts.google.com https://appleid.apple.com">
@@ -3916,7 +3917,7 @@ function renderDayView(container){
         <div class="event-item${statusClass}${grp&&grp.total>1?' dv2-in-group':''}" data-start="${e.start}" data-end="${e.end}">
           <div class="event-time">${e.start} – ${e.end}</div>
           <div class="event-details">
-            <div class="event-title"><span class="subj-dot" style="background:${subjectColor(e.subject)}" aria-hidden="true"></span>${e.subject} ${statusLabel} ${grpLabel}</div>
+            <div class="event-title"><span class="subj-dot" style="background:${subjectColor(e.subject)}" aria-hidden="true"></span>${(window.mpLblH?mpLblH(e.subject):e.subject)} ${statusLabel} ${grpLabel}</div>
             ${e.teacher ? `<div class="event-sub">${e.teacher}${e.room?' · '+e.room:''}</div>` : ''}
             ${progress}
             ${attQuickHTML(ymd(currentDate)+'|'+e.start)}
@@ -4039,7 +4040,7 @@ function renderWeekView(container){
         } else if(!e.empty){
           html += `<div class="week-event" style="border-left-color:${subjectColor(e.subject)}" onclick="showDetails(${dow},${idx})">
             <span class="we-time">${e.start}</span>
-            <span class="we-title">${e.subject}${(hasNote(diaryKey(d,dow,SCHEDULE[dow].indexOf(e)))||hasNote(hourKey(d,dow,SCHEDULE[dow].indexOf(e))))?'<span class="note-dot" title="Tiene nota"></span>':''}</span>
+            <span class="we-title">${(window.mpLblH?mpLblH(e.subject):e.subject)}${(hasNote(diaryKey(d,dow,SCHEDULE[dow].indexOf(e)))||hasNote(hourKey(d,dow,SCHEDULE[dow].indexOf(e))))?'<span class="note-dot" title="Tiene nota"></span>':''}</span>
             ${e.teacher?`<span class="we-sub">${e.teacher}</span>`:''}
           </div>`;
         }
@@ -4121,7 +4122,7 @@ function renderMonthView(container){
     if(acad.length>2) html += `<div class="mc-mas">+${acad.length-2} avisos</div>`;
     if(!sinClases){
       const hueco=Math.max(0,3-Math.min(pz.length,2)-Math.min(acad.length,2)-Math.min(otros.length,2));
-      events.slice(0,hueco).forEach(e=>{ html += `<div class="mc-event" style="border-left-color:${subjectColor(e.subject)}">${e.start} ${e.subject}</div>`; });
+      events.slice(0,hueco).forEach(e=>{ html += `<div class="mc-event" style="border-left-color:${subjectColor(e.subject)}">${e.start} ${(window.mpLblH?mpLblH(e.subject):e.subject)}</div>`; });
       if(events.length>hueco) html += `<div class="mc-mas">${hueco?'+'+(events.length-hueco)+' más':pl(events.length,'clase','clases')}</div>`;
     }
     if(st) html += `<div class="mc-estudio">${pl(st,'bloque de estudio','bloques de estudio')}</div>`;
@@ -5126,6 +5127,11 @@ let courseData = null, storageFailed = false, openCourseIdx = null;
 let courseSort = 'horario', courseDay = 'all', _colorMap = null;
 
 function buildCourses(){
+  var r=buildCourses0();
+  try{ r.forEach(function(c){ var o=window.mpSubjColor&&mpSubjColor(c.name); if(o) c.color=o; }); }catch(e){}
+  return r;
+}
+function buildCourses0(){
   const map = {}, order = [];
   Object.keys(SCHEDULE).forEach(k=>{
     const dow = parseInt(k); let prev = null;
@@ -5148,6 +5154,7 @@ function buildCourses(){
   return order.map((n,i)=>{ const c = map[n]; c.color = COURSE_COLORS[i % COURSE_COLORS.length]; return c; });
 }
 function subjectColor(n){
+  var _o=window.mpSubjColor&&mpSubjColor(n); if(_o) return _o;
   if(!_colorMap){ _colorMap = {}; buildCourses().forEach(c=>_colorMap[c.name]=c.color); }
   return _colorMap[n] || '#8bb8c9';
 }
@@ -10201,7 +10208,7 @@ function pkMount(){
   const f=document.getElementById('loginForm'); if(!f||document.getElementById('pkBtn')||!lsGet(PK_KEY,null)||!pkOk()) return;
   const b=document.createElement('button'); b.type='button'; b.id='pkBtn'; b.className='pk-btn';
   b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v3.5c0 2-.5 3.8-1.5 5.5M8 20c1-1.7 1.5-3.5 1.5-5.5V11a2.5 2.5 0 015 0v3.5c0 1.4.2 2.7.7 4M5 17c.6-1.2 1-2.7 1-4.5V11a6 6 0 0112 0v1.5M17 21c.5-1 .8-2 .9-3"/></svg><span>Entrar con Face ID / Touch ID</span>';
-  b.onclick=pkLogin; f.parentNode.insertBefore(b,f);
+  b.onclick=pkLogin; (function(){ var anc=f.querySelector('#ssoBox')||(f.querySelector('.lg-brand')&&f.querySelector('.lg-brand').nextElementSibling)||f.firstElementChild; if(anc) f.insertBefore(b,anc); else f.insertBefore(b,f.firstChild); })();
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',pkMount); else pkMount();
 
@@ -15853,7 +15860,7 @@ html.vision .top-bar .top-right .as-launch,html.vision .top-bar .top-right .tb-a
  function repaint(){if(typeof currentView!=='undefined'&&currentView==='assistant')renderCurrentView()}
  function tasks(){var a=read(K.tasks,[]);return Array.isArray(a)?a.filter(function(x){return x&&typeof x.id==='string'&&typeof x.title==='string'}):[]}
  function plans(){var a=read(K.plans,{});return a&&typeof a==='object'&&!Array.isArray(a)?a:{}}
- function prefs(){var p=read(K.prefs,{});return{start:!isNaN(minutes(p.start))?p.start:'09:00',end:!isNaN(minutes(p.end))?p.end:'21:00',focus:[25,45,50,60].indexOf(+p.focus)>=0?+p.focus:25,rest:[0,5,10,15].indexOf(+p.rest)>=0?+p.rest:5,buffer:[0,5,10,15,30].indexOf(+p.buffer)>=0?+p.buffer:10}}
+ function prefs(){var p=read(K.prefs,{});return{start:!isNaN(minutes(p.start))?p.start:((window.mpBest&&mpBest().from)||'09:00'),end:!isNaN(minutes(p.end))?p.end:((window.mpBest&&mpBest().to)||'21:00'),focus:[25,45,50,60].indexOf(+p.focus)>=0?+p.focus:25,rest:[0,5,10,15].indexOf(+p.rest)>=0?+p.rest:5,buffer:[0,5,10,15,30].indexOf(+p.buffer)>=0?+p.buffer:10}}
  function draft(id){return S.draft[id]==null?'':String(S.draft[id])}
  function courses(){try{return typeof buildCourses==='function'?buildCourses().map(function(x){return x.name}):[]}catch(e){return[]}}
  function allNotes(){
@@ -15871,7 +15878,7 @@ html.vision .top-bar .top-right .as-launch,html.vision .top-bar .top-right .tb-a
   return out;
  };
  function due(t){return t.date||t.deadline||''}
- function rankTasks(a){return a.slice().sort(function(x,y){var dx=due(x)||'9999',dy=due(y)||'9999';return dx.localeCompare(dy)||({high:0,normal:1,low:2}[x.priority]-{high:0,normal:1,low:2}[y.priority])||(x.created||0)-(y.created||0)})}
+ function rankTasks(a){return a.slice().sort(function(x,y){var dx=due(x)||'9999',dy=due(y)||'9999';return dx.localeCompare(dy)||((window.mpPrio&&mpPrio(x.course)?0:1)-(window.mpPrio&&mpPrio(y.course)?0:1))||({high:0,normal:1,low:2}[x.priority]-{high:0,normal:1,low:2}[y.priority])||(x.created||0)-(y.created||0)})}
  function taskQueue(){return rankTasks(tasks().filter(function(t){return!t.done&&(!due(t)||due(t)<=S.date)}))}
  function events(){try{return typeof loadUev==='function'?loadUev():[]}catch(e){return[]}}
 
@@ -15927,6 +15934,30 @@ html.vision .top-bar .top-right .as-launch,html.vision .top-bar .top-right .tb-a
  function allDay(date){return events().filter(function(e){return e.date===date&&!e.start&&!e.done&&e.assistantPlan!==date})}
  function collisions(busy){var a=[];for(var i=0;i<busy.length;i++)for(var j=i+1;j<busy.length;j++)if(busy[j].start<busy[i].end&&busy[j].end>busy[i].start)a.push(busy[i].title+' / '+busy[j].title);return a}
  function generatePlan(){
+  var g=window.mpGoal?mpGoal():null, r;
+  if(g&&window.mpIsFree&&mpIsFree(S.date)) return{date:S.date,blocks:[],left:taskQueue().map(function(t){return{title:t.title,minutes:t.duration||25}}),created:Date.now(),message:'Has marcado este día como libre de estudio en Mi perfil, así que no se coloca ningún bloque.'};
+  r=generatePlan0();
+  try{
+   if(g&&g.hours&&r&&Array.isArray(r.blocks)){
+    var cap=g.hours*60-(window.mpStudied?mpStudied(S.date,S.date):0), used=0, out=[], lost={}, trimmed=false;
+    r.blocks.forEach(function(b){
+     if(b.kind!=='focus'){ out.push(b); return; }
+     var len=minutes(b.end)-minutes(b.start), room=cap-used;
+     if(room>=len){ out.push(b); used+=len; }
+     else if(room>=5){ var nb=Object.assign({},b,{end:hm(minutes(b.start)+room)}); out.push(nb); used+=room; lost[b.title]=(lost[b.title]||0)+(len-room); trimmed=true; }
+     else { lost[b.title]=(lost[b.title]||0)+len; trimmed=true; }
+    });
+    if(trimmed){
+     while(out.length&&out[out.length-1].kind==='break') out.pop();
+     var keep=[]; out.forEach(function(b,i){ if(b.kind==='break'&&!out.slice(i+1).some(function(x){return x.kind==='focus'})) return; keep.push(b); });
+     var left=(r.left||[]).slice(); Object.keys(lost).forEach(function(t){ var f=left.filter(function(x){return x.title===t})[0]; if(f) f.minutes+=lost[t]; else left.push({title:t,minutes:lost[t]}); });
+     r.blocks=keep; r.left=left; r.message=keep.length?'Propuesta limitada a tu objetivo de '+(g.hours%1?String(g.hours).replace('.',','):g.hours)+' h de estudio al día.':'Hoy ya has cumplido tu objetivo de estudio, así que no se añaden más bloques.';
+    }
+   }
+  }catch(e){}
+  return r;
+ }
+ function generatePlan0(){
   var p=prefs(),start=minutes(p.start),end=minutes(p.end),now=new Date();
   if(S.date===dayKey(now))start=Math.max(start,Math.ceil((now.getHours()*60+now.getMinutes())/5)*5);
   if(end<=start)return{date:S.date,blocks:[],left:taskQueue().map(function(t){return{title:t.title,minutes:t.duration||25}}),message:'No queda tiempo en el intervalo elegido. Ajusta la hora final o elige otro día.'};
@@ -15963,6 +15994,11 @@ html.vision .top-bar .top-right .as-launch,html.vision .top-bar .top-right .tb-a
   return'<div class="as-list">'+a.map(function(t){return'<article class="as-task-row'+(t.done?' done':'')+'"><label class="as-check"><input type="checkbox" '+(t.done?'checked':'')+' aria-label="Marcar como '+(t.done?'pendiente':'hecho')+': '+esc(t.title)+'" data-id="'+esc(t.id)+'" onchange="asToggleTask(this.dataset.id)"></label><div class="as-row-main"><b>'+esc(t.title)+'</b><span>'+(t.course?esc(t.course)+' · ':'')+esc(t.category||'Personal')+' · '+(t.duration||25)+' min · '+esc(due(t)?prettyDate(due(t)):'Sin fecha')+'</span>'+(t.note?'<span>'+esc(t.note)+'</span>':'')+'</div><span class="as-tag '+(t.priority==='high'?'high':'')+'">'+(t.priority==='high'?'Alta':t.priority==='low'?'Baja':'Normal')+'</span>'+(!brief?'<div class="as-actions"><button type="button" class="pas-btn" data-id="'+esc(t.id)+'" onclick="asEditTask(this.dataset.id)">Editar</button><button type="button" class="pas-btn" data-id="'+esc(t.id)+'" onclick="asDeleteTask(this.dataset.id)">Eliminar</button></div>':'')+'</article>'}).join('')+'</div>';
  }
  function dayView(){
+  var h=dayView0();
+  try{ var gh=window.mpAsGoalHTML&&mpAsGoalHTML(S.date); if(gh&&typeof h==='string') h=gh+h; }catch(e){}
+  return h;
+ }
+ function dayView0(){
   var busy=busyFor(S.date),whole=allDay(S.date),p=S.proposal&&S.proposal.date===S.date?S.proposal:plans()[S.date],proposed=!!(S.proposal&&S.proposal.date===S.date),col=collisions(busy.filter(function(e){return e.kind!=='routine'})),queue=taskQueue();
   var commitments=busy.length?busy.map(function(e){return'<div class="as-row"><time class="as-clock">'+hm(e.start)+'<br>'+hm(Math.min(1439,e.end))+'</time><div class="as-row-main"><b>'+esc(e.title)+'</b><span>'+esc(e.detail)+(e.assumed?' · Duración reservada: 1 h (estimada)':'')+'</span></div><span class="as-tag">'+(e.kind==='class'?'Clase':e.kind==='mass'?'Misa':e.kind==='routine'?'Rutina':'Evento')+'</span></div>'}).join(''):'<div class="as-empty">No hay compromisos con hora registrada para este día.</div>';
   var blocks=p&&Array.isArray(p.blocks)?p.blocks:[];
@@ -25958,7 +25994,7 @@ function djqRender(){
  }
  function range(m){ return m.from.toLocaleDateString('es-ES',{day:'numeric',month:'long'})+' – '+m.to.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}); }
  function summaryHTML(m, print){
-  var h='';
+  var h=''; try{ if(window.mpWeekGoalHTML) h+=mpWeekGoalHTML(m); }catch(e){}
   if(!m.subjects.length) h+='<p class="dju-p">No hay notas del diario en estas fechas.</p>';
   m.subjects.forEach(function(s){
    h+='<h4 class="dju-h4">'+esc(s.name)+'</h4>';
@@ -25971,7 +26007,7 @@ function djqRender(){
   return h;
  }
  function summaryText(m){
-  var o=['Resumen semanal · '+range(m),''];
+  var o=['Resumen semanal · '+range(m),'']; try{ var gl=window.mpWeekGoalText&&mpWeekGoalText(m); if(gl){ o.push(gl,''); } }catch(e){}
   m.subjects.forEach(function(s){ o.push(s.name.toUpperCase()); s.items.forEach(function(it){ var d=parseYMD(it.date); o.push((d?djLongDate(d,false):it.date)+': '+it.text); }); o.push(''); });
   o.push('DUDAS ABIERTAS'); if(m.doubts.length) m.doubts.forEach(function(d){ o.push('- '+(d.subj||'Diario')+': '+d.text); }); else o.push('Ninguna.');
   o.push('','TAREAS PENDIENTES'); if(m.tasks.length) m.tasks.forEach(function(t){ o.push('- '+t.title+(t.course?' ('+t.course+')':'')+((t.deadline||t.date)?' · '+(t.deadline||t.date):'')); }); else o.push('Ninguna.');
@@ -26620,7 +26656,7 @@ function djqRender(){
 
  /* ---------- pantalla Mi perfil ---------- */
  var lastFocus=null, TAB='perfil';
- var TABS=[['perfil','Mi perfil'],['apariencia','Apariencia'],['lectura','Lectura'],['datos','Datos y privacidad']];
+ var TABS=[['perfil','Mi perfil'],['apariencia','Apariencia'],['lectura','Lectura'],['estudio','Estudio'],['inicio','Inicio'],['asignaturas','Asignaturas'],['avisos','Avisos'],['datos','Datos y privacidad']];
  function close(){ var o=$('mpScr'); if(o) o.remove(); document.body.classList.remove('mp-open'); if(lastFocus&&lastFocus.focus) try{ lastFocus.focus(); }catch(e){} lastFocus=null; }
  window.mpClose=close;
  window.mpOpen=function(tab){
@@ -26642,8 +26678,8 @@ function djqRender(){
   tabs.forEach(function(b,i){ b.onclick=function(){ go(b.dataset.t); }; b.onkeydown=function(e){ var n=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?tabs.length-1:-1; if(n<0) return; e.preventDefault(); n=(n+tabs.length)%tabs.length; go(tabs[n].dataset.t); tabs[n].focus(); }; });
   go(TAB); var f0=o.querySelector('[role=tab][aria-selected=true]'); if(f0) f0.focus();
  };
- function go(t){ TAB=t; var o=$('mpScr'); if(!o) return; o.querySelectorAll('[role=tab]').forEach(function(b){ var on=b.dataset.t===t; b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; });
-  var p=$('mpPanel'); p.setAttribute('aria-labelledby','mpt-'+t); say(''); ({perfil:drawPerfil,apariencia:drawApar,lectura:drawLect,datos:drawDatos})[t](); }
+ function go(t){ TAB=t; var o=$('mpScr'); if(!o) return; o.querySelectorAll('[role=tab]').forEach(function(b){ var on=b.dataset.t===t; b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; if(on){ try{ b.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(e){} } });
+  var p=$('mpPanel'); p.setAttribute('aria-labelledby','mpt-'+t); say(''); (Object.assign({perfil:drawPerfil,apariencia:drawApar,lectura:drawLect,datos:drawDatos},window.__mpDraw||{}))[t](); }
 
  function drawPerfil(){
   var p=prof(), pan=$('mpPanel'), mu=moodleUrl();
@@ -26786,6 +26822,417 @@ body.mp-open{overflow:hidden}
 .mp-ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mp-ch b{font-size:1.05rem}
 .mp-on{background:#e7efe9;border:1px solid #2f5d4b;color:#1f3d33;border-radius:3px;padding:1px 8px;font-size:.85rem;font-weight:700}
 .mp-msg{margin:0;padding:6px 20px 12px;min-height:1.4em;color:#1f3d33;font-weight:600;flex:none}
+</style>
+
+<script id="fase23-perfil2">
+(function(){
+ 'use strict';
+ var OK='daw_objetivos', IK='daw_inicio', SK='daw_asig_pers', AK='daw_avisos';
+ var $=function(id){ return document.getElementById(id); };
+ function esc(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+ function jget(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return (v&&typeof v==='object')?v:d; }catch(e){ return d; } }
+ function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+ function say(t){ var e=$('mpMsg'); if(e) e.textContent=t||''; }
+ function toastS(m){ try{ toast(m); }catch(e){} }
+ function mine(t){ var p=$('mpPanel'); return !!(p&&p.getAttribute('aria-labelledby')==='mpt-'+t); }
+ function pad(n){ return (n<10?'0':'')+n; }
+ function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+ function parse(k){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(k||''); return m?new Date(+m[1],+m[2]-1,+m[3]):null; }
+ function tm(v){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(v||''); }
+ function mins(v){ return +v.slice(0,2)*60+ +v.slice(3); }
+ function fmtMin(n){ n=Math.round(n||0); if(n<60) return n+' min'; var h=Math.round(n/6)/10; return String(h).replace('.',',')+' h'; }
+ function fmtH(h){ return String(h).replace('.',','); }
+ function bind(el,fn){ var t=null; el.addEventListener('input',function(){ clearTimeout(t); t=setTimeout(fn,350); }); el.addEventListener('change',function(){ clearTimeout(t); fn(); }); el.addEventListener('blur',function(){ if(t){ clearTimeout(t); t=null; fn(); } }); }
+ var DOWS=[[1,'Lun','lunes'],[2,'Mar','martes'],[3,'Mié','miércoles'],[4,'Jue','jueves'],[5,'Vie','viernes'],[6,'Sáb','sábado'],[0,'Dom','domingo']];
+ function regDraw(k,f){ window.__mpDraw=window.__mpDraw||{}; window.__mpDraw[k]=f; }
+
+ /* =====================  4 · HORAS Y OBJETIVOS  ===================== */
+ function goal(){
+  var g=jget(OK,{}), h=+g.hours, a=+g.avg;
+  h=(isFinite(h)&&h>0&&h<=12)?Math.round(h*2)/2:0; a=(isFinite(a)&&a>0&&a<=10)?Math.round(a*10)/10:0;
+  var from=tm(g.from)?g.from:'', to=tm(g.to)?g.to:''; if(from&&to&&mins(from)>=mins(to)){ from=''; to=''; }
+  var free=[]; (Array.isArray(g.free)?g.free:[]).forEach(function(n){ n=+n; if(n>=0&&n<=6&&free.indexOf(n)<0) free.push(n); });
+  return {hours:h,avg:a,from:from,to:to,free:free,upd:g.upd||0};
+ }
+ function saveGoal(p){ var g=Object.assign(goal(),p,{v:1,upd:Date.now()}); jset(OK,g); return g; }
+ window.mpGoal=function(){ var g=goal(); g.has=!!(g.hours||g.avg||g.from||g.free.length); return g; };
+ window.mpBest=function(){ var g=goal(); return {from:g.from,to:g.to}; };
+ window.mpIsFree=function(dateKey){ var d=parse(dateKey); return !!(d&&goal().free.indexOf(d.getDay())>=0); };
+ window.mpStudied=function(a,b){
+  var n=0; try{ if(typeof dawEstudio==='function') dawEstudio().forEach(function(h){ var d=String(h.date||'').slice(0,10); if(d>=a&&d<=b) n+=(+h.minutes||0); }); }catch(e){}
+  return Math.round(n);
+ };
+ function weekRange(d){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); var y=new Date(x); y.setDate(y.getDate()+6); return [x,y]; }
+ function targetFor(a,b,g){ var n=0, x=new Date(a.getFullYear(),a.getMonth(),a.getDate()), k=0; while(x<=b&&k<31){ if(g.free.indexOf(x.getDay())<0) n++; x.setDate(x.getDate()+1); k++; } return n*g.hours*60; }
+ function progressHTML(){
+  var g=goal(), now=new Date(), w=weekRange(now), done=mpStudied(ymd(w[0]),ymd(w[1])), tgt=targetFor(w[0],w[1],g), today=mpStudied(ymd(now),ymd(now)), free=g.free.indexOf(now.getDay())>=0, h='';
+  if(!g.hours){ return '<p class="mp-hint">Elige cuántas horas al día quieres estudiar y aquí verás tu avance semanal. Cuenta lo que registras en Modo estudio, Concentración y el registro manual de horas.</p>'; }
+  var pc=tgt?Math.min(100,Math.round(done/tgt*100)):0;
+  h+='<p class="mp-contrast"><b>Esta semana:</b> has estudiado '+fmtMin(done)+' de '+fmtMin(tgt)+' ('+pc+' %).</p>';
+  h+='<progress class="mp-prog" max="'+Math.max(1,tgt)+'" value="'+Math.min(done,Math.max(1,tgt))+'" aria-label="Avance de la semana: '+pc+' por ciento"></progress>';
+  h+='<p class="mp-contrast"><b>Hoy:</b> '+(free?'es uno de tus días libres de estudio.':'llevas '+fmtMin(today)+' de '+fmtMin(g.hours*60)+'.')+'</p>';
+  return h;
+ }
+ function drawEstudio(){
+  if(!mine('estudio')) return; var pan=$('mpPanel'), g=goal();
+  var HO=[0,0.5,1,1.5,2,2.5,3,3.5,4,5,6,8];
+  var ho='<option value="0">Sin objetivo</option>'+HO.filter(function(x){return x>0;}).map(function(x){ return '<option value="'+x+'"'+(x===g.hours?' selected':'')+'>'+fmtH(x)+(x===1?' hora':' horas')+' al día</option>'; }).join('');
+  var days=DOWS.map(function(d){ return '<label class="mp-chk"><input type="checkbox" data-dow="'+d[0]+'"'+(g.free.indexOf(d[0])>=0?' checked':'')+'><span>'+d[1]+'<span class="mp-sr">, '+d[2]+'</span></span></label>'; }).join('');
+  pan.innerHTML='<section class="mp-sec"><h3>Mis horas de estudio</h3><p class="mp-hint">Cuéntame cómo quieres estudiar. El Asistente propone bloques dentro de tu mejor franja y sin pasarse de tu objetivo diario, y el resumen semanal del Diario compara lo que has estudiado con lo que te propusiste. Se guarda al cambiarlo.</p>'
+   +'<div class="mp-grid"><label class="mp-l" for="mpoH">Horas de estudio al día<select id="mpoH">'+ho+'</select></label>'
+   +'<label class="mp-l" for="mpoA">Nota media que quiero sacar (0 a 10)<input id="mpoA" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="'+(g.avg||'')+'" placeholder="Ej.: 8"></label>'
+   +'<label class="mp-l" for="mpoF">Mi mejor franja, desde<input id="mpoF" type="time" value="'+g.from+'"></label>'
+   +'<label class="mp-l" for="mpoT">hasta<input id="mpoT" type="time" value="'+g.to+'"></label></div>'
+   +'<fieldset class="mp-fs"><legend>Días libres de estudio</legend><div class="mp-days">'+days+'</div></fieldset>'
+   +'<div class="mp-btns"><button type="button" class="mp-b ghost" id="mpoClr">Quitar todos mis objetivos</button></div></section>'
+   +'<section class="mp-sec" id="mpoProg" aria-live="polite"><h3>Mi avance</h3>'+progressHTML()+'</section>';
+  function refresh(){ var p=$('mpoProg'); if(p) p.innerHTML='<h3>Mi avance</h3>'+progressHTML(); }
+  $('mpoH').onchange=function(){ saveGoal({hours:+this.value}); say('Guardado.'); refresh(); };
+  bind($('mpoA'),function(){ var v=$('mpoA').value.trim().replace(',','.'); if(v===''){ saveGoal({avg:0}); say('Guardado.'); return; } var n=parseFloat(v); if(!isFinite(n)||n<0||n>10){ say('La nota media va de 0 a 10.'); return; } saveGoal({avg:Math.round(n*10)/10}); say('Guardado.'); });
+  function times(){ var a=$('mpoF').value, b=$('mpoT').value; if(!a&&!b){ saveGoal({from:'',to:''}); say('Guardado.'); return; } if(!tm(a)||!tm(b)) return say('Indica la hora de inicio y la de fin.'); if(mins(a)>=mins(b)) return say('La hora de inicio debe ser anterior a la de fin.'); saveGoal({from:a,to:b}); say('Guardado.'); }
+  bind($('mpoF'),times); bind($('mpoT'),times);
+  [].forEach.call(pan.querySelectorAll('[data-dow]'),function(c){ c.onchange=function(){ var f=[].filter.call(pan.querySelectorAll('[data-dow]'),function(x){ return x.checked; }).map(function(x){ return +x.dataset.dow; }); saveGoal({free:f}); say('Guardado.'); refresh(); }; });
+  $('mpoClr').onclick=function(){ jset(OK,{v:1,upd:Date.now()}); drawEstudio(); say('Objetivos quitados.'); };
+ }
+ regDraw('estudio',drawEstudio);
+ /* Resumen semanal del Diario */
+ function weekGoalParts(m){
+  var g=goal(); if(!(g.hours||g.avg||g.from)) return null;
+  var from=m.from, to=m.to, o=[];
+  if(g.hours){ var tgt=targetFor(from,to,g), done=mpStudied(ymd(from),ymd(to)); if(tgt) o.push('Has estudiado '+fmtMin(done)+' de los '+fmtMin(tgt)+' que te propusiste ('+Math.min(100,Math.round(done/tgt*100))+' %).'); }
+  if(g.avg) o.push('Tu objetivo de nota media es '+fmtH(g.avg)+'.');
+  if(g.from) o.push('Tu mejor franja de estudio es de '+g.from+' a '+g.to+'.');
+  return o.length?o:null;
+ }
+ window.mpWeekGoalHTML=function(m){ var o=weekGoalParts(m); return o?'<h4 class="dju-h4">Mis objetivos</h4>'+o.map(function(x){ return '<p class="dju-p">'+esc(x)+'</p>'; }).join(''):''; };
+ window.mpWeekGoalText=function(m){ var o=weekGoalParts(m); return o?'MIS OBJETIVOS\n'+o.join('\n'):''; };
+ /* Asistente */
+ window.mpAsGoalHTML=function(dateKey){
+  var g=goal(); if(!(g.hours||g.from||g.free.length)) return '';
+  var free=mpIsFree(dateKey), done=mpStudied(dateKey,dateKey), h='<section class="as-card mp-asgoal" aria-label="Mis objetivos de estudio"><h2>Mis objetivos de estudio</h2>';
+  if(free) h+='<p>Este día lo marcaste como libre de estudio.</p>';
+  else if(g.hours) h+='<p>Objetivo: '+fmtH(g.hours)+' h al día. Este día llevas '+fmtMin(done)+(done>=g.hours*60?' y ya lo has cumplido.':'.')+'</p>';
+  if(g.from) h+='<p>Tu mejor franja es de '+esc(g.from)+' a '+esc(g.to)+', y desde ahí se propone el plan.</p>';
+  return h+'<div class="as-actions"><button type="button" class="pas-btn" onclick="mpOpen(\'estudio\')">Cambiar en Mi perfil</button></div></section>';
+ };
+
+ /* =====================  5 · INICIO PERSONALIZADO  ===================== */
+ var FIRST=[['myday','Hoy'],['diary','Diario'],['notes','Apuntes'],['deliveries','Entregas'],['assistant','Asistente'],['day','Calendario por día']];
+ var CARDS=[['pendientes','Pendientes','deliveries'],['examen','Próximo examen','examenes'],['estudio','Estudio esta semana','studyhours'],['repasar','Para repasar','flashcards']];
+ var BLOCKS=[['resumen','Tarjetas de resumen',false],['acciones','Accesos rápidos',true],['paneles','Clases del día y registro de la tarde',false]];
+ function norder(src,base){ var o=[]; (Array.isArray(src)?src:[]).forEach(function(k){ if(base.some(function(x){ return x[0]===k; })&&o.indexOf(k)<0) o.push(k); }); base.forEach(function(x){ if(o.indexOf(x[0])<0) o.push(x[0]); }); return o; }
+ function inicio(){
+  var d=jget(IK,{}), first=FIRST.some(function(f){ return f[0]===d.first; })?d.first:'myday', hide={};
+  CARDS.forEach(function(x){ if(d.hide&&d.hide[x[0]]) hide[x[0]]=true; }); if(d.hide&&d.hide.acciones) hide.acciones=true; if(d.hide&&d.hide.tarde) hide.tarde=true;
+  return {first:first,hide:hide,cardOrder:norder(d.cardOrder,CARDS),blockOrder:norder(d.blockOrder,BLOCKS)};
+ }
+ function saveInicio(p){ var c=Object.assign(inicio(),p); jset(IK,{v:2,first:c.first,hide:c.hide,cardOrder:c.cardOrder,blockOrder:c.blockOrder,upd:Date.now()}); applyHoy(); return c; }
+ function isDef(o,base){ return base.every(function(x,i){ return o[i]===x[0]; }); }
+ function cardKey(el){ var v=el.getAttribute('data-view'), f=CARDS.filter(function(x){ return x[2]===v; })[0]; return f?f[0]:null; }
+ var applying=false;
+ function applyHoy(){
+  if(applying) return; applying=true;
+  try{
+   var root=$('acView'); if(!root) return;
+   if(typeof currentView==='undefined'||currentView!=='myday'){ root.classList.remove('hoy-flex'); return; }
+   var c=inicio(), res=root.querySelector('.f4-resumen'), allHidden=true;
+   if(res){ [].forEach.call(res.querySelectorAll('.f4-card'),function(el){ var k=cardKey(el); if(!k) return; el.classList.toggle('hoy-off',!!c.hide[k]); el.style.order=isDef(c.cardOrder,CARDS)?'':String(c.cardOrder.indexOf(k)); if(!c.hide[k]) allHidden=false; });
+    var sc=res.querySelector('.f4-card[data-view=studyhours] .f4-d'), g=goal();
+    if(sc){ if(g.hours){ var w=weekRange(new Date()), tgt=targetFor(w[0],w[1],g), txt='Objetivo: '+fmtMin(tgt); if(sc.getAttribute('data-mpg')!==txt){ if(sc.getAttribute('data-mpo')==null) sc.setAttribute('data-mpo',sc.textContent); sc.textContent=sc.getAttribute('data-mpo')+' · '+txt; sc.setAttribute('data-mpg',txt); } } else if(sc.getAttribute('data-mpo')!=null){ sc.textContent=sc.getAttribute('data-mpo'); sc.removeAttribute('data-mpo'); sc.removeAttribute('data-mpg'); } } }
+   var custom=!isDef(c.blockOrder,BLOCKS); root.classList.toggle('hoy-flex',custom);
+   [].forEach.call(root.children,function(el){
+    var k=el.matches('.f4-resumen')?'resumen':el.matches('.md-actions')?'acciones':el.matches('.ac-grid')?'paneles':null;
+    if(!k){ el.style.order=custom?'-1':''; return; }
+    el.classList.toggle('hoy-off',!!c.hide[k]||(k==='resumen'&&allHidden)); el.style.order=custom?String(c.blockOrder.indexOf(k)):'';
+   });
+   var rt=$('rtCard'); if(rt) rt.classList.toggle('hoy-off',!!c.hide.tarde);
+  }catch(e){} finally{ applying=false; }
+ }
+ window.mpApplyHoy=applyHoy;
+ (function watch(){ var main=$('content'); if(!main){ setTimeout(watch,500); return; } var t=null; new MutationObserver(function(){ if(applying) return; clearTimeout(t); t=setTimeout(applyHoy,30); }).observe(main,{childList:true,subtree:true}); })();
+ var rcv=window.renderCurrentView; if(typeof rcv==='function') window.renderCurrentView=function(){ var r=rcv.apply(this,arguments); try{ applyHoy(); }catch(e){} return r; };
+ var firstDone=false, DEEP=(window.__mpDeep===true), acted=false, tries0=0;
+ ['pointerdown','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ acted=true; },true); });
+ window.__mpFirst={log:[]};
+ function applyFirst(){
+  if(firstDone) return;
+  try{ window.__mpFirst.log.push([Date.now()%100000,typeof currentView!=='undefined'?currentView:'?',!!$('acView'),acted,DEEP,firstDone]);
+   var f=inicio().first; if(f==='myday'||DEEP||acted){ firstDone=true; return; }
+   if(typeof currentView==='undefined'||currentView!=='myday'){ if(++tries0<40) setTimeout(applyFirst,300); else firstDone=true; return; }
+   if(!$('acView')){ if(++tries0<40) setTimeout(applyFirst,300); return; }
+   firstDone=true; setView(f);
+   [1500,3000,5000].forEach(function(ms){ setTimeout(function(){ try{ if(!acted&&currentView==='myday') setView(f); }catch(e){} },ms); });
+  }catch(e){ firstDone=true; }
+ }
+ var sa2=window.showApp; if(typeof sa2==='function') window.showApp=function(){ var r=sa2.apply(this,arguments); setTimeout(applyFirst,200); return r; };
+ (function(){ var tries=0, iv=setInterval(function(){ tries++; var a=$('appContent'); if(a&&getComputedStyle(a).display!=='none'){ clearInterval(iv); setTimeout(applyFirst,300); } else if(tries>50) clearInterval(iv); },300); })();
+ function row(k,label,hideable,i,n,g){
+  return '<li class="mp-card2 mp-row"><label class="mp-chk">'+(hideable?'<input type="checkbox" data-show="'+k+'"'+(inicio().hide[k]?'':' checked')+'><span>'+esc(label)+'</span>':'<input type="checkbox" checked disabled><span>'+esc(label)+' <small>(siempre visible)</small></span>')+'</label>'
+   +(g?'<span class="mp-mv"><button type="button" class="mp-b ghost" data-mv="-1" data-g="'+g+'" data-k="'+k+'" aria-label="Subir «'+esc(label)+'»"'+(i===0?' disabled':'')+'>Subir</button><button type="button" class="mp-b ghost" data-mv="1" data-g="'+g+'" data-k="'+k+'" aria-label="Bajar «'+esc(label)+'»"'+(i===n-1?' disabled':'')+'>Bajar</button></span>':'')+'</li>';
+ }
+ function drawInicio(){
+  if(!mine('inicio')) return; var pan=$('mpPanel'), c=inicio();
+  var seg=FIRST.map(function(f){ return '<button type="button" data-first="'+f[0]+'" aria-pressed="'+(c.first===f[0])+'">'+f[1]+'</button>'; }).join('');
+  var cr=c.cardOrder.map(function(k,i){ var x=CARDS.filter(function(y){ return y[0]===k; })[0]; return row(k,x[1],true,i,c.cardOrder.length,'c'); }).join('');
+  var br=c.blockOrder.map(function(k,i){ var x=BLOCKS.filter(function(y){ return y[0]===k; })[0]; return row(k,x[1],x[2],i,c.blockOrder.length,'b'); }).join('')+row('tarde','Registro de la tarde',true,0,1,'');
+  pan.innerHTML='<section class="mp-sec"><h3>Qué se abre primero</h3><p class="mp-hint">Es la pantalla con la que arranca la aplicación cuando la abres de nuevo.</p><div class="mp-seg" role="group" aria-label="Pantalla de inicio">'+seg+'</div></section>'
+   +'<section class="mp-sec"><h3>Tarjetas de resumen de «Hoy»</h3><p class="mp-hint">Elige qué tarjetas quieres ver y en qué orden. Las que ocultes siguen existiendo: solo dejan de mostrarse.</p><ul class="mp-list" id="mpHoyC">'+cr+'</ul></section>'
+   +'<section class="mp-sec"><h3>Bloques de «Hoy»</h3><ul class="mp-list" id="mpHoyB">'+br+'</ul><div class="mp-btns"><button type="button" class="mp-b ghost" id="mpHoyR">Restaurar «Hoy» como venía</button></div></section>';
+  [].forEach.call(pan.querySelectorAll('[data-first]'),function(b){ b.onclick=function(){ saveInicio({first:b.dataset.first}); drawInicio(); say('Guardado. Se abrirá «'+b.textContent+'» al arrancar.'); var n=pan.querySelector('[data-first="'+b.dataset.first+'"]'); if(n) n.focus(); }; });
+  [].forEach.call(pan.querySelectorAll('[data-show]'),function(c2){ c2.onchange=function(){ var h=Object.assign({},inicio().hide); if(c2.checked) delete h[c2.dataset.show]; else h[c2.dataset.show]=true; saveInicio({hide:h}); say('Guardado.'); }; });
+  [].forEach.call(pan.querySelectorAll('[data-mv]'),function(b){ b.onclick=function(){ var g=b.dataset.g, cur=inicio(), o=(g==='c'?cur.cardOrder:cur.blockOrder).slice(), i=o.indexOf(b.dataset.k), j=i+ +b.dataset.mv; if(j<0||j>=o.length) return; var t=o[i]; o[i]=o[j]; o[j]=t; saveInicio(g==='c'?{cardOrder:o}:{blockOrder:o}); drawInicio(); var f=pan.querySelector('[data-mv="'+b.dataset.mv+'"][data-k="'+b.dataset.k+'"]'); if(f&&!f.disabled) f.focus(); say('Orden guardado.'); }; });
+  $('mpHoyR').onclick=function(){ jset(IK,{v:2,first:inicio().first,upd:Date.now()}); applyHoy(); drawInicio(); say('«Hoy» restaurado.'); };
+ }
+ regDraw('inicio',drawInicio);
+
+ /* =====================  6 · ASIGNATURAS A TU MANERA  ===================== */
+ var ICONS=[['','Sin icono'],['📚','Libros'],['💻','Ordenador'],['🗄️','Base de datos'],['🎨','Diseño'],['🌍','Idiomas'],['⚙️','Sistemas'],['🧪','Laboratorio'],['✍️','Escritura'],['🎓','Tutoría'],['🔧','Herramientas'],['📐','Maquetación']];
+ var PAL=['#2f7d6d','#1d4e89','#5b3a8c','#8a2a3a','#a65a00','#4d6b1f','#a0366b','#4a5560'];
+ function chan(h,i){ return parseInt(h.slice(1+2*i,3+2*i),16); }
+ function lum(h){ var f=function(c){ c/=255; return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4); }; return 0.2126*f(chan(h,0))+0.7152*f(chan(h,1))+0.0722*f(chan(h,2)); }
+ function ratioW(h){ return 1.05/(lum(h)+0.05); }
+ function hex(r,g,b){ return '#'+[r,g,b].map(function(v){ v=Math.max(0,Math.min(255,Math.round(v))); return (v<16?'0':'')+v.toString(16); }).join(''); }
+ function fix3(h){ var c=h,n=0; while(ratioW(c)<3&&n<80){ c=hex(chan(c,0)*0.94,chan(c,1)*0.94,chan(c,2)*0.94); n++; } return c; }
+ function pdata(){ var d=jget(SK,{}); return (d.map&&typeof d.map==='object')?d.map:{}; }
+ function pers(n){ var o=pdata()[n]; return (o&&typeof o==='object')?o:{}; }
+ function savePers(name,patch){ var m=Object.assign({},pdata()), o=Object.assign({},m[name]||{},patch); ['color','icon','nick'].forEach(function(k){ if(!o[k]) delete o[k]; }); if(!o.prio) delete o.prio; if(Object.keys(o).length) m[name]=o; else delete m[name]; jset(SK,{v:1,map:m,upd:Date.now()}); relabelAll(); try{ _refresh(); }catch(e){} }
+ function _refresh(){ if(typeof renderCurrentView==='function') renderCurrentView(); }
+ window.mpSubjColor=function(n){ var c=pers(n).color; return /^#[0-9a-f]{6}$/i.test(c||'')?c:''; };
+ window.mpPrio=function(n){ return !!pers(n).prio; };
+ window.mpNick=function(n){ var o=pers(n); return o.nick||n; };
+ window.mpLbl=function(n){ var o=pers(n); return (o.prio?'★ ':'')+(o.icon?o.icon+' ':'')+(o.nick||n); };
+ window.mpLblH=function(n){ var o=pers(n); if(!o.prio&&!o.icon&&!o.nick) return esc(n); return (o.prio?'<span class="mp-pri"><span aria-hidden="true">★</span><span class="mp-sr">Prioritaria: </span></span> ':'')+(o.icon?'<span aria-hidden="true">'+esc(o.icon)+'</span> ':'')+esc(o.nick||n); };
+ var SELS=['.course-name','.nt-tab > b','.nt-course-sel option','#djSubj option','.dj-chip'];
+ var rel=false;
+ function relabelAll(){
+  if(rel) return; rel=true;
+  try{
+   var root=$('content'); if(!root) return; var names={}; try{ buildCourses().forEach(function(c){ names[c.name]=1; }); }catch(e){}
+   root.querySelectorAll(SELS.join(',')).forEach(function(el){
+    var tn=null; for(var i=0;i<el.childNodes.length;i++){ var n=el.childNodes[i]; if(n.nodeType===3&&n.nodeValue.trim()){ tn=n; break; } }
+    if(!tn) return;
+    var orig=el.getAttribute('data-mpo'), cur=tn.nodeValue.trim();
+    if(orig==null){ if(!names[cur]) return; orig=cur; el.setAttribute('data-mpo',orig); }
+    else if(!names[orig]) return;
+    var want=mpLbl(orig); if(cur!==want) tn.nodeValue=tn.nodeValue.replace(cur,want);
+   });
+  }catch(e){} finally{ rel=false; }
+ }
+ (function watch2(){ var main=$('content'); if(!main){ setTimeout(watch2,500); return; } var t=null; new MutationObserver(function(){ if(rel) return; clearTimeout(t); t=setTimeout(relabelAll,40); }).observe(main,{childList:true,subtree:true}); })();
+ function subjNames(){ try{ return buildCourses().map(function(c){ return c.name; }); }catch(e){ return []; } }
+ function drawAsig(){
+  if(!mine('asignaturas')) return; var pan=$('mpPanel'), names=subjNames();
+  if(!names.length){ pan.innerHTML='<section class="mp-sec"><h3>Asignaturas</h3><p class="mp-hint">Todavía no hay asignaturas en tu horario.</p></section>'; return; }
+  var lis=names.map(function(n,i){
+   var o=pers(n), col=window.mpSubjColor(n)||subjectColor(n);
+   var sw=PAL.map(function(p){ return '<button type="button" class="mp-sw sm" data-c="'+p+'" style="background:'+p+'" aria-pressed="'+(o.color&&o.color.toLowerCase()===p)+'" aria-label="Color '+p+' para '+esc(n)+'"></button>'; }).join('');
+   var ic=ICONS.map(function(x){ return '<option value="'+esc(x[0])+'"'+(o.icon===x[0]||(!o.icon&&!x[0])?' selected':'')+'>'+(x[0]?x[0]+' ':'')+x[1]+'</option>'; }).join('');
+   return '<li class="mp-card2 mp-subj" data-n="'+esc(n)+'"><div class="mp-ch"><span class="mp-dot" style="background:'+esc(col)+'" aria-hidden="true"></span><b>'+esc(n)+'</b>'+(o.prio?' <span class="mp-on">Prioritaria</span>':'')+'</div>'
+    +'<div class="mp-grid"><label class="mp-l" for="mpa'+i+'n">Nombre corto<input id="mpa'+i+'n" type="text" maxlength="20" data-f="nick" value="'+esc(o.nick||'')+'" placeholder="'+esc(n)+'"></label>'
+    +'<label class="mp-l" for="mpa'+i+'i">Icono<select id="mpa'+i+'i" data-f="icon">'+ic+'</select></label></div>'
+    +'<div class="mp-l" role="group" aria-label="Color de '+esc(n)+'">Color<div class="mp-sws">'+sw+'<label class="mp-cl">Otro<input type="color" data-f="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(col)?col:'#2f7d6d')+'" aria-label="Elegir otro color para '+esc(n)+'"></label><button type="button" class="mp-b ghost" data-clr="1">Color original</button></div><p class="mp-hint" data-cn="1"></p></div>'
+    +'<label class="mp-chk"><input type="checkbox" data-f="prio"'+(o.prio?' checked':'')+'><span>Asignatura prioritaria (se marca con ★ y sus tareas salen antes en el Asistente)</span></label></li>';
+  }).join('');
+  pan.innerHTML='<section class="mp-sec"><h3>Tus asignaturas a tu manera</h3><p class="mp-hint">Cambia el color, el icono y el nombre corto con el que ves cada asignatura en el horario, el calendario, los cursos, los apuntes y el Diario. El nombre real no cambia, así que tus datos siguen siendo los mismos. Los colores se oscurecen solos si no se distinguen bien del fondo (mínimo 3 a 1).</p><ul class="mp-list">'+lis+'</ul></section>';
+  [].forEach.call(pan.querySelectorAll('.mp-subj'),function(li){
+   var n=li.dataset.n;
+   function note(msg){ var p=li.querySelector('[data-cn]'); if(p) p.textContent=msg||''; }
+   function reflect(){ var d=li.querySelector('.mp-dot'); if(d) d.style.background=mpSubjColor(n)||subjectColor(n); var t=li.querySelector('.mp-ch'); var on=t.querySelector('.mp-on'); if(mpPrio(n)&&!on){ t.insertAdjacentHTML('beforeend',' <span class="mp-on">Prioritaria</span>'); } else if(!mpPrio(n)&&on) on.remove(); [].forEach.call(li.querySelectorAll('.mp-sw'),function(b){ b.setAttribute('aria-pressed',String((pers(n).color||'').toLowerCase()===b.dataset.c)); }); }
+   function setColor(h){ var f=fix3(h); savePers(n,{color:f}); reflect(); var inp=li.querySelector('input[type=color]'); if(inp) inp.value=f; note(f!==h.toLowerCase()?'Hemos oscurecido tu color para que se distinga bien (contraste '+(Math.round(ratioW(f)*10)/10).toString().replace('.',',')+' a 1).':''); say('Guardado.'); }
+   [].forEach.call(li.querySelectorAll('.mp-sw'),function(b){ b.onclick=function(){ setColor(b.dataset.c); }; });
+   li.querySelector('input[type=color]').addEventListener('change',function(){ setColor(this.value); });
+   li.querySelector('[data-clr]').onclick=function(){ savePers(n,{color:''}); reflect(); note(''); say('Color original restaurado.'); };
+   var nk=li.querySelector('[data-f=nick]'); bind(nk,function(){ savePers(n,{nick:nk.value.trim().slice(0,20)}); say('Guardado.'); });
+   li.querySelector('[data-f=icon]').onchange=function(){ savePers(n,{icon:this.value}); say('Guardado.'); };
+   li.querySelector('[data-f=prio]').onchange=function(){ savePers(n,{prio:this.checked}); reflect(); say('Guardado.'); };
+  });
+ }
+ regDraw('asignaturas',drawAsig);
+
+ /* =====================  7 · AVISOS A TU RITMO  ===================== */
+ var CATS=[['entregas','Entregas, exámenes y tareas (24 h y 2 h antes)'],['clases','Clases (10 minutos antes)'],['tutoria','Tutoría (10 minutos antes)'],['resumen','Resumen del domingo'],['estudio','Modo estudio y bloques de concentración'],['otros','Otros avisos (misas, compras…)']];
+ function avisos(){
+  var d=jget(AK,{}), on={}; CATS.forEach(function(c){ on[c[0]]=!(d.on&&d.on[c[0]]===false); });
+  var q=d.quiet||{}, e=d.exam||{}, ranges=(Array.isArray(e.ranges)?e.ranges:[]).filter(function(r){ return r&&parse(r.from)&&parse(r.to); }).slice(0,6);
+  return {on:on,quiet:{on:!!q.on,from:tm(q.from)?q.from:'22:00',to:tm(q.to)?q.to:'08:00'},exam:{on:!!e.on,ranges:ranges,deadlines:e.deadlines!==false},sunday:tm(d.sunday)?d.sunday:'18:00',lastSun:d.lastSun||''};
+ }
+ function saveAvisos(p){ var c=Object.assign(avisos(),p); jset(AK,{v:1,on:c.on,quiet:c.quiet,exam:c.exam,sunday:c.sunday,lastSun:c.lastSun,upd:Date.now()}); return c; }
+ function catOf(title,opts){
+  var t=String(title||''), b=String((opts&&opts.body)||'');
+  if(/^Prueba de aviso/.test(t)) return 'prueba';
+  if(/^(Examen|Entrega|Tarea) en \d+ h$|^Examen próximo$|^Recordatorio de entrega$/.test(t)) return 'entregas';
+  if(/^Clase en \d+ min$/.test(t)) return /^tutori/i.test(b)?'tutoria':'clases';
+  if(/^Resumen de la semana/.test(t)) return 'resumen';
+  if(/^Modo estudio$|^Bloque de concentración/.test(t)) return 'estudio';
+  return 'otros';
+ }
+ function inQuiet(c,now){ if(!c.quiet.on) return false; var a=mins(c.quiet.from), b=mins(c.quiet.to), m=now.getHours()*60+now.getMinutes(); return a<=b?(m>=a&&m<b):(m>=a||m<b); }
+ function inExam(c,now){ if(!c.exam.on) return false; var k=ymd(now); return c.exam.ranges.some(function(r){ return r.from<=k&&k<=r.to; }); }
+ function why(cat,now){
+  var c=avisos(); if(cat==='prueba') return '';
+  if(c.on[cat]===false) return 'desactivado';
+  if(inExam(c,now)&&!(cat==='entregas'&&c.exam.deadlines)) return 'periodo de examen';
+  if(inQuiet(c,now)) return 'horario de silencio';
+  return '';
+ }
+ window.mpAvisoPermitido=function(cat,now){ return !why(cat,now||new Date()); };
+ window.__mpAvisosBloqueados=[];
+ var Orig=window.Notification;
+ if(Orig&&!Orig.__mp){
+  var W=function(title,opts){
+   var cat=catOf(title,opts), w=why(cat,new Date());
+   if(w){ try{ window.__mpAvisosBloqueados.push({t:String(title),cat:cat,why:w}); }catch(e){} return {close:function(){},addEventListener:function(){},removeEventListener:function(){},onclick:null,blocked:true}; }
+   return new Orig(title,opts);
+  };
+  W.__mp=true; W.prototype=Orig.prototype;
+  try{ Object.defineProperty(W,'permission',{get:function(){ return Orig.permission; }}); }catch(e){}
+  W.requestPermission=function(){ return Orig.requestPermission.apply(Orig,arguments); };
+  try{ window.Notification=W; }catch(e){}
+ }
+ function perm(){ try{ return ('Notification' in window)?Notification.permission:'no'; }catch(e){ return 'no'; } }
+ function weekKeySun(now){ return ymd(now); }
+ function sundayCheck(){
+  try{
+   var now=new Date(); if(now.getDay()!==0||perm()!=='granted') return;
+   var c=avisos(); if(!c.on.resumen) return; var k=weekKeySun(now); if(c.lastSun===k) return;
+   if(now.getHours()*60+now.getMinutes()<mins(c.sunday)) return; if(why('resumen',now)) return;
+   var doubts=0, tasks=0;
+   try{ var D=JSON.parse(localStorage.getItem('daw_diario_dudas')||'[]'); if(Array.isArray(D)) doubts=D.filter(function(x){ return x&&!x.del&&!x.done; }).length; }catch(e){}
+   try{ var T=JSON.parse(localStorage.getItem('daw_asistente_tareas')||'[]'); if(Array.isArray(T)) tasks=T.filter(function(t){ return t&&!t.done&&t.status!=='done'&&t.title; }).length; }catch(e){}
+   var g=goal(), w=weekRange(now), body='Dudas abiertas: '+doubts+' · Tareas pendientes: '+tasks;
+   if(g.hours){ var tg=targetFor(w[0],w[1],g); if(tg) body='Estudio: '+fmtMin(mpStudied(ymd(w[0]),ymd(w[1])))+' de '+fmtMin(tg)+' · '+body; }
+   saveAvisos({lastSun:k}); new Notification('Resumen de la semana',{body:body,tag:'resumen|'+k});
+  }catch(e){}
+ }
+ window.mpSundayCheck=sundayCheck;
+ setInterval(sundayCheck,30000); setTimeout(sundayCheck,5000);
+ function permLine(){ var p=perm(); return p==='granted'?'Los avisos del navegador están permitidos.':p==='denied'?'El navegador tiene los avisos bloqueados para esta página. Se cambia en los ajustes del navegador.':p==='no'?'Este navegador no admite avisos.':'Todavía no has permitido los avisos del navegador.'; }
+ function nowLine(){ var c=avisos(), n=new Date(); return inExam(c,n)?'Ahora mismo estás en un periodo de examen: solo pasan '+(c.exam.deadlines?'los avisos de entregas y exámenes.':'los avisos que no estén silenciados por otras reglas (ninguno, porque has pedido silencio total).'):inQuiet(c,n)?'Ahora mismo estás en tu horario de silencio.':''; }
+ function drawAvisos(){
+  if(!mine('avisos')) return; var pan=$('mpPanel'), c=avisos();
+  var cats=CATS.map(function(x){ return '<li><label class="mp-chk"><input type="checkbox" data-cat="'+x[0]+'"'+(c.on[x[0]]?' checked':'')+'><span>'+esc(x[1])+'</span></label></li>'; }).join('');
+  var rs=c.exam.ranges.map(function(r,i){ return '<li class="mp-card2 mp-row"><label class="mp-l" for="mpxF'+i+'">Desde<input id="mpxF'+i+'" type="date" data-rf="'+i+'" value="'+r.from+'"></label><label class="mp-l" for="mpxT'+i+'">Hasta<input id="mpxT'+i+'" type="date" data-rt="'+i+'" value="'+r.to+'"></label><button type="button" class="mp-b ghost danger" data-rd="'+i+'" aria-label="Quitar el periodo del '+r.from+' al '+r.to+'">Quitar</button></li>'; }).join('');
+  pan.innerHTML='<section class="mp-sec"><h3>Qué avisos quiero</h3><p class="mp-hint">'+esc(permLine())+' Los avisos llegan mientras la aplicación está abierta en el navegador (esta página no puede avisarte con la pestaña cerrada).</p><div class="mp-btns">'+(perm()==='default'?'<button type="button" class="mp-b" id="mpvPerm">Permitir avisos</button>':'')+'<button type="button" class="mp-b ghost" id="mpvTest">Probar un aviso</button></div><p class="mp-contrast" id="mpvNow" role="status"></p><ul class="mp-list plain">'+cats+'</ul>'
+   +'<label class="mp-l" for="mpvSun">Hora del resumen del domingo<input id="mpvSun" type="time" value="'+c.sunday+'"></label></section>'
+   +'<section class="mp-sec"><h3>Horario de silencio</h3><label class="mp-chk"><input type="checkbox" id="mpvQ"'+(c.quiet.on?' checked':'')+'><span>No avisar entre estas horas</span></label><div class="mp-grid"><label class="mp-l" for="mpvQF">Desde<input id="mpvQF" type="time" value="'+c.quiet.from+'"></label><label class="mp-l" for="mpvQT">Hasta<input id="mpvQT" type="time" value="'+c.quiet.to+'"></label></div></section>'
+   +'<section class="mp-sec"><h3>No molestar en épocas de examen</h3><p class="mp-hint">Durante estos periodos se silencian los avisos de clases, tutoría, resumen, estudio y otros.</p><label class="mp-chk"><input type="checkbox" id="mpvE"'+(c.exam.on?' checked':'')+'><span>Activar «no molestar» en mis periodos de examen</span></label><label class="mp-chk"><input type="checkbox" id="mpvED"'+(c.exam.deadlines?' checked':'')+'><span>Dejar pasar solo los avisos de entregas y exámenes</span></label><ul class="mp-list">'+rs+'</ul><div class="mp-btns"><button type="button" class="mp-b ghost" id="mpvAdd"'+(c.exam.ranges.length>=6?' disabled':'')+'>Añadir un periodo</button></div></section>';
+  function status(){ var e=$('mpvNow'); if(e) e.textContent=nowLine(); } status();
+  [].forEach.call(pan.querySelectorAll('[data-cat]'),function(i){ i.onchange=function(){ var o=Object.assign({},avisos().on); o[i.dataset.cat]=i.checked; saveAvisos({on:o}); say('Guardado.'); status(); }; });
+  var pb=$('mpvPerm'); if(pb) pb.onclick=function(){ try{ Notification.requestPermission().then(function(){ drawAvisos(); say('Listo.'); }); }catch(e){ say('No se ha podido pedir el permiso.'); } };
+  $('mpvTest').onclick=function(){ if(perm()!=='granted') return say(perm()==='default'?'Primero pulsa «Permitir avisos».':perm()==='denied'?'El navegador tiene los avisos bloqueados.':'Este navegador no admite avisos.'); try{ new Notification('Prueba de aviso',{body:'Así llegarán tus avisos.'}); say('Aviso enviado.'); }catch(e){ say('No se ha podido enviar el aviso.'); } };
+  bind($('mpvSun'),function(){ var v=$('mpvSun').value; if(!tm(v)) return say('Indica una hora válida.'); saveAvisos({sunday:v}); say('Guardado.'); });
+  function quiet(){ var a=$('mpvQF').value, b=$('mpvQT').value; if(!tm(a)||!tm(b)) return say('Indica las dos horas.'); if(a===b&&$('mpvQ').checked) return say('Las dos horas no pueden ser iguales.'); saveAvisos({quiet:{on:$('mpvQ').checked,from:a,to:b}}); say('Guardado.'); status(); }
+  $('mpvQ').onchange=quiet; bind($('mpvQF'),quiet); bind($('mpvQT'),quiet);
+  $('mpvE').onchange=function(){ var e=avisos().exam; e.on=this.checked; saveAvisos({exam:e}); say('Guardado.'); status(); };
+  $('mpvED').onchange=function(){ var e=avisos().exam; e.deadlines=this.checked; saveAvisos({exam:e}); say('Guardado.'); status(); };
+  $('mpvAdd').onclick=function(){ var e=avisos().exam, t=ymd(new Date()); e.ranges=e.ranges.concat([{from:t,to:t}]); saveAvisos({exam:e}); drawAvisos(); var f=$('mpxF'+(e.ranges.length-1)); if(f) f.focus(); };
+  [].forEach.call(pan.querySelectorAll('[data-rd]'),function(b){ b.onclick=function(){ var e=avisos().exam; e.ranges.splice(+b.dataset.rd,1); saveAvisos({exam:e}); drawAvisos(); say('Periodo quitado.'); }; });
+  function rng(i){ return function(){ var e=avisos().exam, f=$('mpxF'+i).value, t=$('mpxT'+i).value; if(!parse(f)||!parse(t)) return; if(f>t){ say('La fecha de inicio debe ser anterior o igual a la final.'); return; } e.ranges[i]={from:f,to:t}; saveAvisos({exam:e}); say('Guardado.'); status(); }; }
+  c.exam.ranges.forEach(function(r,i){ bind($('mpxF'+i),rng(i)); bind($('mpxT'+i),rng(i)); });
+ }
+ regDraw('avisos',drawAvisos);
+ window.mpAvisos=avisos;
+ setTimeout(function(){ try{ relabelAll(); applyHoy(); }catch(e){} },600);
+})();
+</script>
+<style id="fase23-perfil2-css">
+.mp-l select,.mp-l input[type=number],.mp-l input[type=time],.mp-l input[type=date]{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;min-height:44px;font:inherit;font-weight:400;border:1px solid #bdb5a0;background:#fff;color:#26302c;border-radius:3px}
+.mp-fs{border:1px solid #d9d2bf;border-radius:4px;margin:14px 0 6px;padding:8px 12px}.mp-fs legend{font-weight:600;padding:0 6px}
+.mp-days{display:flex;flex-wrap:wrap;gap:6px}
+.mp-chk{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 10px 2px 0;cursor:pointer;line-height:1.5}
+.mp-chk input{width:22px;height:22px;flex:none;accent-color:var(--ux-acc,#1f3d33)}
+.mp-days .mp-chk{border:1px solid #bdb5a0;border-radius:4px;background:#fff;padding:2px 12px;min-width:68px}
+.mp-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mp-prog{width:100%;height:14px;margin:4px 0 10px;accent-color:var(--ux-acc,#1f3d33)}
+.mp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mp-mv{display:flex;gap:6px}.mp-mv .mp-b{min-width:44px;padding:0 12px}
+.mp-list.plain{gap:0}
+.mp-dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.35);flex:none}
+.mp-sw.sm{width:44px;height:44px}
+.mp-cl{display:inline-flex;align-items:center;gap:8px;font-weight:400}.mp-cl input[type=color]{width:56px;height:44px;padding:2px;border:1px solid #bdb5a0;border-radius:3px;background:#fff}
+.mp-pri{color:inherit;font-weight:700}
+.hoy-off{display:none!important}
+#acView.hoy-flex{display:flex;flex-direction:column}
+.mp-asgoal p{margin:4px 0}
+.mp-card{max-width:56rem}
+#loginForm .pk-btn{color:#fff!important;background:#2f5d4b!important;text-transform:none;letter-spacing:normal;white-space:normal;text-align:center;margin:0 0 12px;width:100%;box-sizing:border-box}#loginForm .pk-btn:hover{background:#1f3d33!important}#loginForm .pk-btn span{color:#fff!important}#loginForm .pk-btn svg{flex:none}
+#mpScr .mp-tabs{flex-wrap:nowrap;margin-left:0;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#mpScr .mp-tabs [role=tab]{flex:none;border-radius:0;padding:0 11px;scroll-snap-align:center}
+#mpScr p,#mpScr label,#mpScr li,#mpScr span,#mpScr legend{text-align:left!important}
+</style>
+<script id="fase23-clave">
+(function(){
+ 'use strict';
+ var $=function(s){ return document.querySelector(s); };
+ var ERR=[[/Invalid login credentials/i,'El correo o la contraseña no son correctos. Si no recuerdas la contraseña, usa «¿Olvidaste tu contraseña?».'],[/Email not confirmed/i,'Todavía no has confirmado el correo. Revisa tu bandeja de entrada.'],[/User already registered/i,'Ese correo ya tiene una cuenta. Inicia sesión o restablece la contraseña.'],[/at least 6 characters|should be at least/i,'La contraseña debe tener al menos 6 caracteres.'],[/different from the old/i,'La contraseña nueva debe ser distinta de la actual.'],[/rate limit|only request this after|security purposes/i,'Has pedido esto demasiadas veces. Espera un minuto y vuelve a intentarlo.'],[/reauthentication|Password update requires/i,'Por seguridad, cierra sesión, vuelve a entrar y repite el cambio.'],[/Auth session missing|session.*missing/i,'La sesión ha caducado. Inicia sesión de nuevo.'],[/Failed to fetch|NetworkError/i,'No hay conexión. Inténtalo de nuevo.']];
+ function tr(m){ m=String(m||''); for(var i=0;i<ERR.length;i++) if(ERR[i][0].test(m)) return ERR[i][1]; return m; }
+ function cloud(){ try{ return window.syncCloud&&syncCloud(); }catch(e){ return null; } }
+ function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+ var mode=null, note='', noteErr=false, recovery=false;
+ function translateMsg(){ var g=$('#syMsg'); if(g){ var t=tr(g.textContent); if(t!==g.textContent) g.textContent=t; } }
+ function inp(id,ph,ac){ var i=document.createElement('input'); i.id=id; i.type='password'; i.placeholder=ph; i.autocomplete=ac; i.setAttribute('aria-label',ph); return i; }
+ function say(box,t,err){ note=t; noteErr=!!err; var p=box.querySelector('.cl-note'); if(!p){ p=el('p','sy-mut cl-note'); p.setAttribute('role','status'); box.appendChild(p); } p.textContent=t; p.className=(err?'sy-err':'sy-mut')+' cl-note'; }
+ function render(){
+  var body=$('#syBody'); if(!body) return; translateMsg();
+  var c=cloud(); if(!c||!c.ok||!c.sb||!c.sb.auth){ var old=$('#syClave'); if(old) old.remove(); return; }
+  var logged=!!c.user, box=$('#syClave');
+  if(box&&box.dataset.state===(logged?'in':'out')+'|'+(mode||'')+'|'+(recovery?'r':'')) return;
+  if(box) box.remove();
+  box=el('div','cl-box'); box.id='syClave'; box.dataset.state=(logged?'in':'out')+'|'+(mode||'')+'|'+(recovery?'r':'');
+  if(recovery||(logged&&mode==='change')){
+   box.appendChild(el('h4','cl-h',recovery?'Escribe tu nueva contraseña':'Cambiar contraseña'));
+   var a=inp('syNew','Contraseña nueva (mínimo 6)','new-password'), b=inp('syNew2','Repite la contraseña nueva','new-password'); box.appendChild(a); box.appendChild(b);
+   var row=el('div','sy-row'), ok=el('button',null,'Guardar contraseña'); ok.type='button';
+   ok.onclick=async function(){
+    var p1=a.value, p2=b.value; if(p1.length<6) return say(box,'La contraseña debe tener al menos 6 caracteres.',true); if(p1!==p2) return say(box,'Las dos contraseñas no coinciden.',true);
+    ok.disabled=true; say(box,'Guardando…');
+    try{ var r=await c.sb.auth.updateUser({password:p1}); if(r&&r.error){ ok.disabled=false; return say(box,tr(r.error.message),true); } recovery=false; mode=null; note='Contraseña cambiada. Úsala la próxima vez que inicies sesión en otro dispositivo.'; noteErr=false; try{ if(location.hash.indexOf('type=recovery')>=0) history.replaceState(null,'',location.href.split('#')[0]); }catch(e){} render(); }
+    catch(e){ ok.disabled=false; say(box,tr(e&&e.message),true); }
+   };
+   row.appendChild(ok); if(!recovery){ var ca=el('button','sy-alt','Cancelar'); ca.type='button'; ca.onclick=function(){ mode=null; note=''; render(); }; row.appendChild(ca); }
+   box.appendChild(row);
+  } else if(logged){
+   var r2=el('div','sy-row'), bt=el('button','sy-alt','Cambiar contraseña'); bt.type='button'; bt.onclick=function(){ mode='change'; note=''; render(); var f=$('#syNew'); if(f) f.focus(); }; r2.appendChild(bt); box.appendChild(r2);
+  } else {
+   var r3=el('div','sy-row'), fb=el('button','sy-alt cl-forgot','¿Olvidaste tu contraseña?'); fb.type='button';
+   fb.onclick=async function(){
+    var e=(($('#syEmail')||{}).value||'').trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return say(box,'Escribe tu correo en el cuadro de arriba y vuelve a pulsar este botón.',true);
+    fb.disabled=true; say(box,'Enviando…');
+    try{ var r=await c.sb.auth.resetPasswordForEmail(e,{redirectTo:location.protocol==='file:'?undefined:location.href.split('#')[0].split('?')[0]}); fb.disabled=false;
+     if(r&&r.error) return say(box,tr(r.error.message),true);
+     say(box,'Si ese correo tiene cuenta, te hemos enviado un enlace para restablecer la contraseña. Ábrelo desde este mismo dispositivo.');
+    }catch(x){ fb.disabled=false; say(box,tr(x&&x.message),true); }
+   };
+   r3.appendChild(fb); box.appendChild(r3);
+   box.appendChild(el('p','sy-mut cl-hint','Te enviaremos un correo con un enlace para elegir una contraseña nueva.'));
+  }
+  if(note){ var n=el('p',(noteErr?'sy-err':'sy-mut')+' cl-note',note); n.setAttribute('role','status'); box.appendChild(n); }
+  body.appendChild(box);
+ }
+ var busy=false;
+ function schedule(){ if(busy) return; busy=true; setTimeout(function(){ busy=false; try{ render(); }catch(e){} },30); }
+ (function watch(){ var b=$('#syBody'); if(!b){ setTimeout(watch,500); return; } new MutationObserver(function(m){ if(m.every(function(x){ return x.target.id==='syClave'||(x.target.closest&&x.target.closest('#syClave')); })) return; schedule(); }).observe(b,{childList:true}); })();
+ var og=window.openSync; if(typeof og==='function') window.openSync=function(){ var r=og.apply(this,arguments); schedule(); return r; };
+ /* enlace de recuperación recibido por correo */
+ var tries=0;
+ (function hook(){
+  var c=cloud(); if(!c||!c.sb||!c.sb.auth){ if(++tries<60) setTimeout(hook,500); return; }
+  function enter(){ recovery=true; mode=null; try{ openSync(); }catch(e){} schedule(); }
+  window.__mpClaveEnter=enter;
+  try{ c.sb.auth.onAuthStateChange(function(ev){ if(ev==='PASSWORD_RECOVERY') enter(); }); }catch(e){}
+  if(window.__mpRec){ try{ c.sb.auth.getSession().then(function(r){ if(r&&r.data&&r.data.session) enter(); }); }catch(e){} }
+ })();
+ setInterval(function(){ var o=$('#syOverlay'); if(o&&o.style.display!=='none') schedule(); },1000);
+ window.mpClaveRender=render;
+})();
+</script>
+<style id="fase23-clave-css">
+.cl-box{margin-top:14px;padding-top:12px;border-top:1px solid #d9d2bf}
+.cl-box input{display:block;width:100%;box-sizing:border-box;margin:8px 0}
+.cl-h{margin:0 0 6px;font-weight:600}
+.cl-forgot,.cl-box .sy-row button{min-height:44px}
+.cl-hint{margin:6px 0 0}
+.sy-card .sy-alt{color:#26302c}.cl-box .sy-alt{border-color:#7c7563}
 </style>
 </body></html><style>
 #loginScreen .login-box .login-access-row{display:flex!important;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px auto 0;white-space:nowrap}
