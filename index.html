@@ -26573,6 +26573,7 @@ function djqRender(){
  'use strict';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
+ var T=function(es,ca){ return window.__mpCA===true?ca:es; };
  function esc(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
  function jget(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return (v&&typeof v==='object')?v:d; }catch(e){ return d; } }
  function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -26706,11 +26707,17 @@ function djqRender(){
  function drawApar(){
   if(TAB!=='apariencia') return; var pan=$('mpPanel'), P=(UX().prefs&&UX().prefs())||{}, A=(UX().acc&&UX().acc())||{};
   var mode='auto'; try{ var t=localStorage.getItem('daw_tema'); if(t==='dark'||t==='light') mode=t; }catch(e){}
+  var dp={f:'lexend',z:0}; try{ dp=readDysPrefs(); }catch(e){}
   var keys=['verde','azul','morado','granate','grafito','ambar'], cur=P.accent||'verde';
   var sw=keys.filter(function(k){ return A[k]; }).map(function(k){ return '<button type="button" class="mp-sw" data-acc="'+k+'" style="background:'+A[k][1]+'" aria-pressed="'+(cur===k)+'" aria-label="'+esc(A[k][0])+', contraste '+fmtR(ratio(A[k][1]))+' a 1" title="'+esc(A[k][0])+'"></button>'; }).join('');
   var chex=(cur==='custom'&&P.customHex)||(A[cur]&&A[cur][1])||'#1f3d33', r=ratio(chex);
   var raw=P.customRaw||chex;
   pan.innerHTML='<section class="mp-sec"><h3>Tema</h3><div class="mp-seg" role="group" aria-label="Tema">'+[['auto','Sistema'],['light','Claro'],['dark','Oscuro']].map(function(m){ return '<button type="button" data-mode="'+m[0]+'" aria-pressed="'+(mode===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div></section>'
+   +'<section class="mp-sec"><h3>'+T('Letra y lectura','Lletra i lectura')+'</h3><p class="mp-hint">'+T('Los mismos ajustes del icono Aa, ahora aquí. Se aplican al momento.','Els mateixos ajustos de la icona Aa, ara aquí. S\'apliquen a l\'instant.')+'</p>'
+   +'<div class="mp-seg" role="group" aria-label="'+T('Modo lectura fácil','Mode lectura fàcil')+'">'+[[1,T('Lectura fácil activada','Lectura fàcil activada')],[0,T('Letra estándar','Lletra estàndard')]].map(function(m){ return '<button type="button" data-dys="'+m[0]+'" aria-pressed="'+((document.body.classList.contains('dys')?1:0)===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div>'
+   +'<div class="mp-seg" role="group" aria-label="'+T('Tipo de letra','Tipus de lletra')+'" style="margin-top:8px">'+[['lexend','Lexend'],['atkinson','Atkinson']].map(function(m){ return '<button type="button" data-fnt="'+m[0]+'" aria-pressed="'+(dp.f===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div>'
+   +'<div class="mp-seg" role="group" aria-label="'+T('Tamaño del texto','Mida del text')+'" style="margin-top:8px">'+[[0,T('Normal','Normal')],[1,T('Grande','Gran')],[2,T('Muy grande','Molt gran')]].map(function(m){ return '<button type="button" data-siz="'+m[0]+'" aria-pressed="'+(dp.z===m[0])+'">'+m[1]+'</button>'; }).join('')+'</div>'
+   +'<p class="mp-prev" id="mpPrev">'+T('Así se verá tu texto de estudio: las ideas claras se leen con calma, frase a frase.','Així es veurà el teu text d\'estudi: les idees clares es llegeixen amb calma, frase a frase.')+'</p></section>'
    +'<section class="mp-sec"><h3>Color de acento</h3><p class="mp-hint">Cambia botones, cabeceras y marcas.</p><div class="mp-sws" role="group" aria-label="Color de acento">'+sw+'<button type="button" class="mp-sw mp-cust" data-acc="custom" aria-pressed="'+(cur==='custom')+'" aria-label="Color propio" style="background:'+(cur==='custom'?esc(P.customHex):'#ffffff')+'"><span aria-hidden="true">+</span></button></div>'
    +'<label class="mp-l" for="mpCol">Otro color<input id="mpCol" type="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(raw)?raw:'#1f3d33')+'"></label>'
    +'<p class="mp-contrast" id="mpCon" aria-live="polite"></p></section>'
@@ -26718,6 +26725,10 @@ function djqRender(){
   function note(hx,adj){ var rr=ratio(hx); $('mpCon').innerHTML='Contraste del texto blanco sobre este color: <b>'+fmtR(rr)+' a 1</b> ('+ratioWord(rr)+'; el mínimo recomendado es 4,5 a 1).'+(adj?' Hemos oscurecido tu color para que el texto se lea bien.':''); }
   note(chex,cur==='custom'&&P.customRaw&&P.customRaw.toLowerCase()!==String(P.customHex).toLowerCase());
   pan.querySelectorAll('[data-mode]').forEach(function(b){ b.onclick=function(){ UX().setMode&&UX().setMode(b.dataset.mode); drawApar(); }; });
+  function again(sel){ drawApar(); var n=$('mpPanel').querySelector(sel); if(n) n.focus(); }
+  pan.querySelectorAll('[data-dys]').forEach(function(b){ b.onclick=function(){ try{ setDyslexia(b.dataset.dys==='1',true); }catch(e){} again('[data-dys="'+b.dataset.dys+'"]'); }; });
+  pan.querySelectorAll('[data-fnt]').forEach(function(b){ b.onclick=function(){ try{ setDysFont(b.dataset.fnt); }catch(e){} again('[data-fnt="'+b.dataset.fnt+'"]'); }; });
+  pan.querySelectorAll('[data-siz]').forEach(function(b){ b.onclick=function(){ try{ setDysSize(+b.dataset.siz); }catch(e){} again('[data-siz="'+b.dataset.siz+'"]'); }; });
   pan.querySelectorAll('.mp-sw').forEach(function(b){ b.onclick=function(){ if(b.dataset.acc==='custom'){ setAccent('custom',$('mpCol').value); } else setAccent(b.dataset.acc); }; });
   $('mpCol').oninput=function(){ var v=this.value; var h=fixColor(v); note(h,h.toLowerCase()!==v.toLowerCase()); };
   $('mpCol').onchange=function(){ setAccent('custom',this.value); };
@@ -26817,6 +26828,7 @@ body.mp-open{overflow:hidden}
 .mp-b.ghost{background:#fff;color:#26302c;border-color:#bdb5a0}
 .mp-b.danger{background:#8a2f2f;border-color:#8a2f2f;color:#fff}.mp-b.ghost.danger{background:#fff;color:#8a2f2f;border-color:#8a2f2f}
 .mp-b:disabled{opacity:.5;cursor:not-allowed}
+.mp-prev{margin:12px 0 0;padding:12px 14px;border:1px solid #d9d2bf;border-left:3px solid var(--ux-acc,#1f3d33);background:#fff;line-height:1.8}
 .mp-seg{display:flex;flex-wrap:wrap;gap:6px}
 .mp-seg button{min-height:44px;padding:0 16px;border:1px solid #bdb5a0;background:#fff;color:#26302c;border-radius:4px;font:inherit;cursor:pointer}
 .mp-seg button[aria-pressed=true]{background:var(--ux-acc,#1f3d33);border-color:var(--ux-acc,#1f3d33);color:#fff}
