@@ -3933,6 +3933,7 @@ function renderDayView(container){
             ${diaryBoxHTML(hourKey(currentDate,dayOfWeek,idx))}
           </div>
           <div class="event-actions">
+            ${(window.mpLink&&mpLink(e.subject))?`<a class="btn-details btn-moodle" href="${escapeAttr(mpLink(e.subject))}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${escapeAttr(e.subject)} en Moodle (se abre en una pestaña nueva)">Moodle <span aria-hidden="true">&#8599;</span></a>`:''}
             <button class="btn-details" onclick="showDetails(${dayOfWeek},${idx})">Detalles</button>
           </div>
         </div>`;
@@ -26854,7 +26855,12 @@ body.mp-open{overflow:hidden}
 .mp-ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mp-ch b{font-size:1.05rem}
 .mp-on{background:#e7efe9;border:1px solid #2f5d4b;color:#1f3d33;border-radius:3px;padding:1px 8px;font-size:.85rem;font-weight:700}
 .mp-msg{margin:0;padding:6px 20px 12px;min-height:1.4em;color:#1f3d33;font-weight:600;flex:none}
+.btn-moodle{display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-right:8px;border-color:var(--ux-acc,#1f3d33)}
+.btn-moodle:hover,.btn-moodle:focus-visible{background:var(--ux-acc,#1f3d33);color:#fff}
+/* El acceso a Moodle se ve siempre (con ratón, Detalles sigue apareciendo al pasar por la clase) */
+@media(hover:hover){.event-item .event-actions:has(.btn-moodle){opacity:1}.event-item .btn-moodle{opacity:1}}
 </style>
+
 
 <script id="fase23-perfil2">
 (function(){
@@ -27027,8 +27033,10 @@ body.mp-open{overflow:hidden}
  function fix3(h){ var c=h,n=0; if(window.__mpPastelOK&&window.__mpPastelOK(h)) return String(h).toLowerCase(); while(ratioW(c)<3&&n<80){ c=hex(chan(c,0)*0.94,chan(c,1)*0.94,chan(c,2)*0.94); n++; } return c; }
  function pdata(){ var d=jget(SK,{}); return (d.map&&typeof d.map==='object')?d.map:{}; }
  function pers(n){ var o=pdata()[n]; return (o&&typeof o==='object')?o:{}; }
- function savePers(name,patch){ var m=Object.assign({},pdata()), o=Object.assign({},m[name]||{},patch); ['color','icon','nick'].forEach(function(k){ if(!o[k]) delete o[k]; }); if(!o.prio) delete o.prio; if(Object.keys(o).length) m[name]=o; else delete m[name]; jset(SK,{v:1,map:m,upd:Date.now()}); relabelAll(); try{ _refresh(); }catch(e){} }
+ function savePers(name,patch){ var m=Object.assign({},pdata()), o=Object.assign({},m[name]||{},patch); ['color','icon','nick','link'].forEach(function(k){ if(!o[k]) delete o[k]; }); if(!o.prio) delete o.prio; if(Object.keys(o).length) m[name]=o; else delete m[name]; jset(SK,{v:1,map:m,upd:Date.now()}); relabelAll(); try{ _refresh(); }catch(e){} }
  function _refresh(){ if(typeof renderCurrentView==='function') renderCurrentView(); }
+ function cleanLink(v){ v=String(v||'').trim(); if(!v) return ''; if(!/^[a-z][a-z0-9+.-]*:/i.test(v)) v='https://'+v; var u; try{ u=new URL(v); }catch(e){ return null; } if((u.protocol!=='https:'&&u.protocol!=='http:')||!u.hostname||u.hostname.indexOf('.')<0||v.length>500) return null; return u.href; }
+ window.mpLink=function(n){ var l=pers(n).link; return (typeof l==='string'&&cleanLink(l))?cleanLink(l):''; };
  window.mpSubjColor=function(n){ var c=pers(n).color; return /^#[0-9a-f]{6}$/i.test(c||'')?c:''; };
  window.mpPrio=function(n){ return !!pers(n).prio; };
  window.mpNick=function(n){ var o=pers(n); return o.nick||n; };
@@ -27063,6 +27071,7 @@ body.mp-open{overflow:hidden}
     +'<div class="mp-grid"><label class="mp-l" for="mpa'+i+'n">Nombre corto<input id="mpa'+i+'n" type="text" maxlength="20" data-f="nick" value="'+esc(o.nick||'')+'" placeholder="'+esc(n)+'"></label>'
     +'<label class="mp-l" for="mpa'+i+'i">Icono<select id="mpa'+i+'i" data-f="icon">'+ic+'</select></label></div>'
     +'<div class="mp-l" role="group" aria-label="Color de '+esc(n)+'">Color<div class="mp-sws">'+sw+'<label class="mp-cl">Otro<input type="color" data-f="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(col)?col:'#2f7d6d')+'" aria-label="Elegir otro color para '+esc(n)+'"></label><button type="button" class="mp-b ghost" data-clr="1">Color original</button></div><p class="mp-hint" data-cn="1"></p></div>'
+    +'<label class="mp-l" for="mpa'+i+'m">Enlace de Moodle (opcional)<input id="mpa'+i+'m" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="500" data-f="link" value="'+esc(o.link||'')+'" placeholder="https://moodle.lasalle.../course/view.php?id=..."></label><p class="mp-hint" data-ln="1">Pega aquí la dirección del aula de esta asignatura. Aparecerá un botón Moodle en cada clase del día.</p>'
     +'<label class="mp-chk"><input type="checkbox" data-f="prio"'+(o.prio?' checked':'')+'><span>Asignatura prioritaria (se marca con ★ y sus tareas salen antes en el Asistente)</span></label></li>';
   }).join('');
   pan.innerHTML='<section class="mp-sec"><h3>Tus asignaturas a tu manera</h3><p class="mp-hint">Cambia el color, el icono y el nombre corto con el que ves cada asignatura en el horario, el calendario, los cursos, los apuntes y el Diario. El nombre real no cambia, así que tus datos siguen siendo los mismos. Los colores se oscurecen solos si no se distinguen bien del fondo (mínimo 3 a 1).</p><ul class="mp-list">'+lis+'</ul></section>';
@@ -27075,6 +27084,8 @@ body.mp-open{overflow:hidden}
    li.querySelector('input[type=color]').addEventListener('change',function(){ setColor(this.value); });
    li.querySelector('[data-clr]').onclick=function(){ savePers(n,{color:''}); reflect(); note(''); say('Color original restaurado.'); };
    var nk=li.querySelector('[data-f=nick]'); bind(nk,function(){ savePers(n,{nick:nk.value.trim().slice(0,20)}); say('Guardado.'); });
+   var lk=li.querySelector('[data-f=link]'), ln=li.querySelector('[data-ln]');
+   bind(lk,function(){ var c=cleanLink(lk.value); if(c===null){ lk.setAttribute('aria-invalid','true'); if(ln) ln.textContent='Ese enlace no es válido. Debe empezar por https:// y tener una dirección completa.'; say('Enlace no válido, no se ha guardado.'); return; } lk.removeAttribute('aria-invalid'); lk.value=c; savePers(n,{link:c}); if(ln) ln.textContent=c?'Enlace guardado. Ya sale el botón Moodle en las clases de esta asignatura.':'Enlace quitado.'; say('Guardado.'); });
    li.querySelector('[data-f=icon]').onchange=function(){ savePers(n,{icon:this.value}); say('Guardado.'); };
    li.querySelector('[data-f=prio]').onchange=function(){ savePers(n,{prio:this.checked}); reflect(); say('Guardado.'); };
   });
