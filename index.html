@@ -28745,7 +28745,230 @@ html[data-theme="dark"] .esp-k,html[data-theme="dark"] .esp-s h2,html[data-theme
 html[data-theme="dark"] .esp-fn,html[data-theme="dark"] .esp-t,html[data-theme="dark"] .esp-rt small,html[data-theme="dark"] .esp-tile span{color:#b9c2bb}
 html[data-theme="dark"] .esp-a{color:#e6c987}html[data-theme="dark"] .esp-late,html[data-theme="dark"] .esp-err{color:#e0919b!important}
 @media(max-width:520px){.esp-h h1{font-size:1.5rem}}
+</style><script id="fase36-auth">
+(function(){
+ 'use strict';
+ var CA=window.__mpCA===true;
+ function T(es,ca){ return CA?ca:es; }
+ var ROL_KEY='daw_horario_a36_rol', LUEGO_KEY='daw_horario_a36_luego', DAY=86400000;
+ var EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+ function $(s,r){ return (r||document).querySelector(s); }
+ function jget(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+ function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+ function cloud(){ try{ var C=window.syncCloud&&window.syncCloud(); return (C&&C.ok&&window.supabase)?C:null; }catch(e){ return null; } }
+ /* Cliente aparte y sin memoria: comprueba el correo y la contraseña sin tocar la sesión de sincronización. */
+ function client(){ var C=cloud(); if(!C) return null;
+   try{ return window.supabase.createClient(C.url,C.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}); }catch(e){ return null; } }
+ function race(p,ms){ return new Promise(function(res,rej){ var t=setTimeout(function(){ rej(new Error('timeout')); },ms); p.then(function(v){ clearTimeout(t); res(v); },function(e){ clearTimeout(t); rej(e); }); }); }
+ function redirect(){ return location.protocol==='file:'?undefined:location.href.split('#')[0].split('?')[0]; }
+
+ /* Resultado: {ok,user,rol} · {bad} · {unconfirmed} · {limit} · {off} */
+ async function authCheck(email,pass){
+   var c=client(); if(!c||navigator.onLine===false) return {off:true};
+   var r; try{ r=await race(c.auth.signInWithPassword({email:email,password:pass}),9000); }catch(e){ return {off:true}; }
+   if(r&&r.error){
+     var m=String(r.error.message||''), st=r.error.status||0, code=String(r.error.code||'');
+     if(st===429||/rate|too many/i.test(m+code)) return {limit:true};
+     if(/not confirmed/i.test(m)||code==='email_not_confirmed') return {unconfirmed:true};
+     if(/invalid login|invalid_credentials/i.test(m+code)||st===400) return {bad:true};
+     return {off:true};
+   }
+   if(!r||!r.data||!r.data.user) return {off:true};
+   var rol=null; try{ var q=await race(c.rpc('mi_rol'),6000); if(q&&!q.error&&(q.data==='admin'||q.data==='alumno')) rol=q.data; }catch(e){}
+   return {ok:true,user:r.data.user,rol:rol};
+ }
+ function uniqueName(email,users){
+   var base=String(email).split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,26); while(base.length<3) base+='x';
+   var n=base,i=1; while(users.some(function(x){ return String(x.u).toLowerCase()===n; })){ i++; n=base+i; } return n;
+ }
+ /* El servidor manda sobre el rol: si dice administrador lo es; si dice alumno, se quita el rol local de administrador. */
+ function aplicarRol(acc,r){
+   if(r.rol==='admin') acc.role='admin'; else if(r.rol==='alumno'&&acc.role==='admin') acc.role='alumno';
+   if(r.rol){ var m=jget(ROL_KEY,{}); m[r.user.id]=r.rol; jset(ROL_KEY,m); }
+ }
+ async function enlazar(acc,r,email,pass){
+   acc.email=email; acc.authId=r.user.id; aplicarRol(acc,r);
+   try{ acc.s=newSalt(); acc.h=await hashPass(pass,acc.s); }catch(e){}
+ }
+ async function entrar(r,email,pass){
+   var users=await getUsers();
+   var acc=users.filter(function(x){ return x.authId===r.user.id; })[0]||users.filter(function(x){ return x.email&&String(x.email).toLowerCase()===email; })[0];
+   if(!acc){ acc={u:uniqueName(email,users),s:'',h:'',role:r.rol==='admin'?'admin':'alumno',active:true,pend:r.rol!=='admin',created:Date.now(),last:null}; users.push(acc); }
+   await enlazar(acc,r,email,pass);
+   lsSet(USERS_KEY,users);
+   return window.completeLogin(acc,users,email);
+ }
+
+ /* ===== Entrada con correo ===== */
+ var origLogin=window.handleLogin;
+ if(typeof origLogin==='function'){
+   window.handleLogin=async function(ev){
+     var uEl=$('#loginUser'), pEl=$('#loginPass');
+     if(!uEl||!pEl) return origLogin.apply(this,arguments);
+     var u=String(uEl.value||'').trim().toLowerCase(), p=pEl.value||'';
+     var reg=false; try{ reg=loginReg; }catch(e){}
+     if(!EMAIL.test(u)||!p||!cloud()) return origLogin.apply(this,arguments);
+     if(!reg){ try{ if(getFailCount()>=3) return origLogin.apply(this,arguments); }catch(e){} }
+     ev.preventDefault();
+     var b=$('#loginSubmitBtn'); if(b) b.disabled=true;
+     setLoginError(T('Comprobando tu cuenta…','Comprovant el teu compte…'));
+     var r=await authCheck(u,p);
+     if(b) b.disabled=false;
+     if(r.ok){ setLoginError(''); try{ await entrar(r,u,p); }catch(e){ setLoginError(T('No se ha podido completar la entrada. Inténtalo de nuevo.','No s’ha pogut completar l’entrada. Torna-ho a provar.')); } return; }
+     if(r.unconfirmed){ setLoginError(T('Falta confirmar tu correo. Abre el mensaje que te enviamos y vuelve a intentarlo.','Falta confirmar el teu correu. Obre el missatge que t’hem enviat i torna-ho a provar.')); return; }
+     if(r.limit){ setLoginError(T('Demasiados intentos. Espera unos minutos antes de volver a probar.','Massa intents. Espera uns minuts abans de tornar-ho a provar.')); return; }
+     if(reg){ setLoginError(r.bad?T('Correo o contraseña incorrectos.','Correu o contrasenya incorrectes.'):T('No se ha podido comprobar tu cuenta. Revisa la conexión.','No s’ha pogut comprovar el teu compte. Revisa la connexió.')); return; }
+     setLoginError('');
+     return origLogin.apply(this,arguments);   /* vía local: sigue funcionando en esta versión */
+   };
+ }
+
+ /* ===== Rol del servidor al abrir la app ===== */
+ var origRole=window.applyRole;
+ function bajar(){
+   try{
+     var us=lsGet(USERS_KEY,[]), me=us.filter(function(x){ return x.u===currentUser(); })[0];
+     if(me&&me.authId&&jget(ROL_KEY,{})[me.authId]==='alumno'&&me.role==='admin'){ me.role='alumno'; lsSet(USERS_KEY,us); return true; }
+   }catch(e){}
+   return false;
+ }
+ if(typeof origRole==='function'){
+   window.applyRole=function(){ bajar(); return origRole.apply(this,arguments); };
+   /* Si la sesión ya estaba abierta al cargar, applyRole se pidió antes de que existiera este módulo: se repite. */
+   if(bajar()){ try{ getUsers().then(origRole); }catch(e){} }
+ }
+
+ /* ===== Recuperar contraseña desde la pantalla de acceso ===== */
+ function hookForgot(){
+   var bs=document.querySelectorAll('#loginForm .login-forgot');
+   for(var i=0;i<bs.length;i++){
+     (function(b){
+       if(b.id||b.getAttribute('data-a36')||!/olvid|oblid/i.test(b.textContent||'')) return;
+       b.setAttribute('data-a36','1');
+       b.onclick=async function(){
+         var u=String(($('#loginUser')||{}).value||'').trim().toLowerCase(), c=client();
+         if(!EMAIL.test(u)||!c){ setLoginError(T('Escribe tu correo en el campo de usuario y vuelve a pulsar para recibir un enlace. Si no tienes un correo vinculado, pide a tu profesor o al centro que te recuerde tus credenciales.','Escriu el teu correu al camp d’usuari i torna a prémer per rebre un enllaç. Si no tens un correu vinculat, demana al teu professor o al centre que et recordin les credencials.')); return; }
+         setLoginError(T('Enviando…','Enviant…'));
+         try{ await race(c.auth.resetPasswordForEmail(u,{redirectTo:redirect()}),9000); }catch(e){}
+         setLoginError(T('Si ese correo tiene una cuenta, recibirás un enlace para elegir una nueva contraseña.','Si aquest correu té un compte, rebràs un enllaç per triar una contrasenya nova.'));
+       };
+     })(bs[i]);
+   }
+ }
+
+ /* ===== Vincular una cuenta antigua con un correo ===== */
+ function toast(t){
+   var d=document.createElement('div'); d.className='a36-toast'; d.setAttribute('role','status'); d.textContent=t; document.body.appendChild(d);
+   setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); },5000);
+ }
+ function snooze(acc){ var m=jget(LUEGO_KEY,{}); m[String(acc.u).toLowerCase()]=Date.now()+7*DAY; jset(LUEGO_KEY,m); }
+ function offer(acc){
+   try{
+     if(!acc||acc.authId||/\.tv$/i.test(acc.u)||acc.sso) return;
+     if(String(currentUser()).toLowerCase()!==String(acc.u).toLowerCase()) return;
+     var app=$('#appContent'); if(!app||app.style.display==='none') return;
+     if(!cloud()||navigator.onLine===false||$('#a36')) return;
+     if((jget(LUEGO_KEY,{})[String(acc.u).toLowerCase()]||0)>Date.now()) return;
+   }catch(e){ return; }
+   open(acc);
+ }
+ function el(tag,cls,txt){ var n=document.createElement(tag); if(cls) n.className=cls; if(txt!=null) n.textContent=txt; return n; }
+ function open(acc){
+   var prev=document.activeElement;
+   var ov=el('div','a36'); ov.id='a36';
+   var card=el('div','a36-card'); card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true'); card.setAttribute('aria-labelledby','a36h');
+   var h=el('h2','',T('Vincula tu cuenta con un correo','Vincula el teu compte amb un correu')); h.id='a36h';
+   var p=el('p','a36-p',T('Con un correo tu acceso queda protegido y podrás recuperar la contraseña y entrar desde otros dispositivos. Tus datos no cambian.','Amb un correu el teu accés queda protegit i podràs recuperar la contrasenya i entrar des d’altres dispositius. Les teves dades no canvien.'));
+   var l1=el('label','',T('Correo','Correu')); l1.setAttribute('for','a36e');
+   var e=el('input'); e.id='a36e'; e.type='email'; e.autocomplete='email'; e.inputMode='email'; e.setAttribute('autocapitalize','none'); e.spellcheck=false;
+   var l2=el('label','',T('Contraseña (mínimo 8 caracteres)','Contrasenya (mínim 8 caràcters)')); l2.setAttribute('for','a36p');
+   var w=el('input'); w.id='a36p'; w.type='password'; w.autocomplete='current-password';
+   var m=el('p','a36-msg'); m.id='a36m'; m.setAttribute('role','status'); m.setAttribute('aria-live','polite');
+   var row=el('div','a36-row');
+   var bIn=el('button','a36-pri',T('Entrar con mi cuenta','Entrar amb el meu compte')); bIn.type='button';
+   var bUp=el('button','a36-sec',T('Crear cuenta con este correo','Crear compte amb aquest correu')); bUp.type='button';
+   var bNo=el('button','a36-ghost',T('Ahora no','Ara no')); bNo.type='button';
+   row.appendChild(bIn); row.appendChild(bUp); row.appendChild(bNo);
+   [h,p,l1,e,l2,w,m,row].forEach(function(n){ card.appendChild(n); });
+   ov.appendChild(card); document.body.appendChild(ov);
+   function say(t,ok){ m.textContent=t||''; m.className='a36-msg'+(ok?' a36-ok':''); }
+   function busy(b){ bIn.disabled=bUp.disabled=bNo.disabled=!!b; }
+   function close(later){ if(later) snooze(acc); document.removeEventListener('keydown',key,true); if(ov.parentNode) ov.parentNode.removeChild(ov); try{ if(prev&&prev.focus) prev.focus(); }catch(x){} }
+   function key(ev){
+     if(ev.key==='Escape'){ ev.stopPropagation(); close(true); return; }
+     if(ev.key==='Tab'){ var f=[e,w,bIn,bUp,bNo].filter(function(x){ return !x.disabled; }); if(!f.length) return; var i=f.indexOf(document.activeElement);
+       if(ev.shiftKey&&i<=0){ ev.preventDefault(); f[f.length-1].focus(); } else if(!ev.shiftKey&&i===f.length-1){ ev.preventDefault(); f[0].focus(); } }
+   }
+   document.addEventListener('keydown',key,true);
+   ov.addEventListener('mousedown',function(ev){ if(ev.target===ov) close(true); });
+   bNo.onclick=function(){ close(true); };
+   function valid(){
+     var em=String(e.value||'').trim().toLowerCase(), pw=w.value||'';
+     if(!EMAIL.test(em)){ say(T('Escribe un correo válido.','Escriu un correu vàlid.')); e.focus(); return null; }
+     if(pw.length<8){ say(T('La contraseña debe tener al menos 8 caracteres.','La contrasenya ha de tenir almenys 8 caràcters.')); w.focus(); return null; }
+     return {e:em,p:pw};
+   }
+   async function guardar(r,em,pw){
+     var users=await getUsers(), me=users.filter(function(x){ return x.u===acc.u; })[0];
+     if(me){ await enlazar(me,r,em,pw); lsSet(USERS_KEY,users); }
+   }
+   bIn.onclick=async function(){
+     var v=valid(); if(!v) return; busy(true); say(T('Comprobando…','Comprovant…'));
+     var r=await authCheck(v.e,v.p); busy(false);
+     if(r.ok){ await guardar(r,v.e,v.p); close(false); toast(T('Cuenta vinculada con ','Compte vinculat amb ')+v.e); try{ window.applyRole&&getUsers().then(window.applyRole); }catch(x){} return; }
+     say(r.unconfirmed?T('Falta confirmar ese correo. Abre el mensaje que te enviamos.','Falta confirmar aquest correu. Obre el missatge que t’hem enviat.')
+        :r.limit?T('Demasiados intentos. Espera unos minutos.','Massa intents. Espera uns minuts.')
+        :r.bad?T('Correo o contraseña incorrectos. Si aún no tienes cuenta, pulsa «Crear cuenta con este correo».','Correu o contrasenya incorrectes. Si encara no tens compte, prem «Crear compte amb aquest correu».')
+        :T('No se ha podido comprobar. Revisa la conexión.','No s’ha pogut comprovar. Revisa la connexió.'));
+   };
+   bUp.onclick=async function(){
+     var v=valid(); if(!v) return; var c=client(); if(!c){ say(T('No hay conexión con el servidor.','No hi ha connexió amb el servidor.')); return; }
+     busy(true); say(T('Creando la cuenta…','Creant el compte…'));
+     var r; try{ r=await race(c.auth.signUp({email:v.e,password:v.p,options:{emailRedirectTo:redirect()}}),10000); }catch(x){ busy(false); say(T('No se ha podido crear la cuenta. Revisa la conexión.','No s’ha pogut crear el compte. Revisa la connexió.')); return; }
+     busy(false);
+     if(r.error){ say(/registered|exists/i.test(r.error.message||'')?T('Ese correo ya tiene cuenta: pulsa «Entrar con mi cuenta».','Aquest correu ja té compte: prem «Entrar amb el meu compte».'):(r.error.message||T('No se ha podido crear la cuenta.','No s’ha pogut crear el compte.'))); return; }
+     var d=r.data||{};
+     if(d.user&&d.user.identities&&d.user.identities.length===0){ say(T('Ese correo ya tiene cuenta: pulsa «Entrar con mi cuenta».','Aquest correu ja té compte: prem «Entrar amb el meu compte».')); return; }
+     if(d.session&&d.user){ await guardar({user:d.user,rol:null},v.e,v.p); close(false); toast(T('Cuenta creada y vinculada.','Compte creat i vinculat.')); return; }
+     try{ var users=await getUsers(), me=users.filter(function(x){ return x.u===acc.u; })[0]; if(me){ me.email=v.e; lsSet(USERS_KEY,users); } }catch(x){}
+     say(T('Te hemos enviado un correo. Confírmalo y, la próxima vez, entra con tu correo en la pantalla de acceso.','T’hem enviat un correu. Confirma’l i, la propera vegada, entra amb el teu correu a la pantalla d’accés.'),true);
+     bUp.style.display='none'; bIn.style.display='none'; bNo.textContent=T('Entendido','Entès'); busy(false);
+   };
+   setTimeout(function(){ try{ e.focus(); }catch(x){} },30);
+   setTimeout(function(){ try{ if(!ov.contains(document.activeElement)) e.focus(); }catch(x){} },450);   /* otros módulos pueden mover el foco justo al abrirse la app */
+ }
+ var origComplete=window.completeLogin;
+ if(typeof origComplete==='function'){
+   window.completeLogin=async function(acc){
+     var r=await origComplete.apply(this,arguments);
+     setTimeout(function(){ offer(acc); },900);
+     return r;
+   };
+ }
+ hookForgot();
+ try{ new MutationObserver(function(){ hookForgot(); }).observe(document.getElementById('loginScreen')||document.body,{childList:true,subtree:false}); }catch(e){}
+})();
+</script>
+<style id="fase36-auth-css">
+.a36{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,28,24,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.a36-card{width:min(440px,100%);max-height:92vh;overflow:auto;box-sizing:border-box;padding:24px;border:1px solid #e8e3d6;border-radius:16px;background:#fbf9f5;color:#1f2d3a;box-shadow:0 18px 50px rgba(20,28,24,.22);font-size:15px;line-height:1.6;letter-spacing:.01em}
+.a36-card h2{margin:0 0 10px;font-size:1.2rem;line-height:1.3;font-weight:600;color:#1f3d33}
+.a36-p{margin:0 0 16px}
+.a36-card label{display:block;margin:12px 0 6px;font-size:.9rem;font-weight:600}
+.a36-card input{display:block;width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid #d9d2c0;border-radius:10px;background:#fff;color:#1f2d3a;font:inherit}
+.a36-msg{min-height:1.6em;margin:12px 0 4px;font-size:.92rem;color:#7a2f2f}
+.a36-msg.a36-ok{color:#1f3d33}
+.a36-row{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.a36-row button{min-height:46px;padding:10px 16px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.a36-pri{border:1px solid #1f3d33;background:#1f3d33;color:#fff}
+.a36-sec{border:1px solid #1f3d33;background:transparent;color:#1f3d33}
+.a36-ghost{border:1px solid transparent;background:transparent;color:#5d6a62}
+.a36-row button:disabled{opacity:.55;cursor:default}
+.a36 :focus-visible{outline:2px solid #1f3d33;outline-offset:2px}
+.a36-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100002;max-width:min(92vw,420px);padding:12px 18px;border-radius:12px;background:#1f3d33;color:#fff;font-size:.95rem;line-height:1.5;box-shadow:0 10px 30px rgba(20,28,24,.25)}
+/* El modo oscuro de la app invierte toda la página con un filtro: aquí solo se definen los colores claros. */
 </style>
+
 
 </body></html><style>
 #loginScreen .login-box .login-access-row{display:flex!important;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px auto 0;white-space:nowrap}
