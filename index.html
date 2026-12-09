@@ -8315,7 +8315,10 @@ function loadAtt(){
   try{ Object.keys(attData.marks).forEach(function(k){ const cv=attIsConv(attSubjOf(k)); const m=attData.marks[k]; Object.keys(m).forEach(function(id){ if(cv&&m[id]==='F') m[id]='C'; else if(!cv&&m[id]==='C') m[id]='F'; }); }); }catch(e){}
   return attData;
 }
-function saveAtt(){ try{ localStorage.setItem(ATT_KEY,JSON.stringify(attData)); }catch(e){} }
+function saveAtt(){
+  try{ localStorage.setItem(ATT_KEY,JSON.stringify(attData)); return true; }
+  catch(e){ try{ if(typeof toast==='function') toast('No se ha podido guardar la asistencia: el navegador no tiene espacio. Exporta el CSV y libera datos.'); }catch(_){} return false; }
+}
 function attKey(){ return ymd(currentDate)+'|'+attHour; }
 function attSlots(){
   const dow=currentDate.getDay(); if(dow<1||dow>5) return [];
@@ -8600,8 +8603,16 @@ function attAll(v){
 }
 function attSaveRoster(){
   const A=loadAtt(), names=document.getElementById('attRoster').value.split('\n').map(x=>x.trim()).filter(Boolean);
-  const old={}; A.roster.forEach(s=>old[s.name.toLowerCase()]=s.id);
-  A.roster=names.map((n,i)=>({id:old[n.toLowerCase()]||('s'+Date.now().toString(36)+i),name:n}));
+  /* Conserva el id (y con él las marcas, faltas y justificantes) cuando solo se corrige el nombre:
+     1) coincidencia exacta; 2) misma posición en la lista si el nombre nuevo se parece al antiguo. */
+  const lc=x=>String(x).toLowerCase().trim(), used={}, oldBy={};
+  A.roster.forEach(s=>{ if(oldBy[lc(s.name)]===undefined) oldBy[lc(s.name)]=s.id; });
+  const lev=(a,b)=>{ const m=[]; for(let i=0;i<=a.length;i++){ m[i]=[i]; } for(let j=1;j<=b.length;j++) m[0][j]=j;
+    for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return m[a.length][b.length]; };
+  const ids=names.map(n=>{ const id=oldBy[lc(n)]; if(id!==undefined&&!used[id]){ used[id]=1; return id; } return null; });
+  names.forEach((n,i)=>{ if(ids[i]!==null) return; const o=A.roster[i];
+    if(o&&!used[o.id]&&!names.some(x=>lc(x)===lc(o.name))){ const a=lc(o.name), b=lc(n); if(lev(a,b)<=Math.max(2,Math.floor(Math.max(a.length,b.length)*.35))){ used[o.id]=1; ids[i]=o.id; } } });
+  A.roster=names.map((n,i)=>({id:ids[i]!==null?ids[i]:('s'+Date.now().toString(36)+i),name:n}));
   attEdit=false; saveAtt(); renderCurrentView();
 }
 function attCSV(){
