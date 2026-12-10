@@ -26629,7 +26629,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.69 · Fase 50';
+ window.__APP_VER='v0.70 · Fase 51';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -28902,6 +28902,7 @@ html[data-theme="dark"] .esp-a{color:#e6c987}html[data-theme="dark"] .esp-late,h
    }
    if(!r||!r.data||!r.data.user) return {off:true};
    var rol=null; try{ var q=await race(c.rpc('mi_rol'),6000); if(q&&!q.error&&(q.data==='admin'||q.data==='alumno')) rol=q.data; }catch(e){}
+   try{ c.rpc('vincular_cuenta').then(function(){},function(){}); }catch(e){}
    return {ok:true,user:r.data.user,rol:rol};
  }
  function uniqueName(email,users){
