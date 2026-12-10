@@ -3148,6 +3148,10 @@ html[data-theme="dark"],html[data-theme="dark"] body{background-color:#121212}
     </div>
   </aside>
   <form class="login-box" id="loginForm" onsubmit="handleLogin(event)" novalidate aria-label="Iniciar sesión">
+    <div class="lx-openwrap"><div class="lx-collapse-in">
+      <button type="button" class="lx-trigger" id="lxOpen" aria-expanded="false" aria-controls="lxPanel"><span class="lx-trig-l" id="lxTrigL">Entrar con mi cuenta</span><svg class="lx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    </div></div>
+    <div class="lx-collapse" id="lxPanel"><div class="lx-collapse-in"><div class="lx-pad">
     <div class="sso-box" id="ssoBox" hidden>
       <div class="sso-row">
         <button type="button" class="sso-btn" id="ssoGg" onclick="ssoGoogle()"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A23.9 23.9 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Google</span></button>
@@ -3156,10 +3160,6 @@ html[data-theme="dark"],html[data-theme="dark"] body{background-color:#121212}
       </div>
       <div class="sso-or"><span>o con usuario y contraseña</span></div>
     </div>
-    <div class="lx-openwrap"><div class="lx-collapse-in">
-      <button type="button" class="lx-trigger" id="lxOpen" aria-expanded="false" aria-controls="lxPanel"><span class="lx-trig-l" id="lxTrigL">Entrar con mi cuenta</span><svg class="lx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
-    </div></div>
-    <div class="lx-collapse" id="lxPanel"><div class="lx-collapse-in"><div class="lx-pad">
 
     <div class="lx-field">
       <label for="loginUser">Usuario o correo</label>
@@ -3187,12 +3187,13 @@ html[data-theme="dark"],html[data-theme="dark"] body{background-color:#121212}
     <button type="submit" class="login-btn" id="loginSubmitBtn">Iniciar sesión</button>
     <p class="login-session-note" id="loginSessionNote"></p>
     <button type="button" class="login-forgot" onclick="setLoginError('Pide a tu profesor o al centro que te recuerde tus credenciales.')">¿Olvidaste tu contraseña?</button>
-    </div>    </div></div>
     <div class="login-access-row"><button type="button" class="login-forgot" id="loginModeBtn" onclick="loginSetMode()"></button><span aria-hidden="true">/</span><button type="button" class="login-forgot" id="redAskBtn" onclick="redAskOpen()">Pedir acceso</button></div>
+    </div>    </div></div>
     <div class="lg-mini"><button type="button" class="lg-link" onclick="openLegal('priv')">Política de privacidad</button></div>
   </form>
   </div>
   <div class="lg-copy lg-copy-fixed">© 2026 <b>Sergi Cruceta Arboles</b> · Todos los derechos reservados</div>
+  <div class="lx-sello" id="lxSello" aria-hidden="true"><span class="as-n">© 2026 Sergi Cruceta Arboles</span><span class="as-r"></span><span class="as-l">Todos los derechos reservados</span></div>
 </div>
 
 <style id="minimalLinks">
@@ -3372,7 +3373,7 @@ html[data-theme="dark"],html[data-theme="dark"] body{background-color:#121212}
   </div>
 </div>
 
-<div class="lg-foot"><button type="button" class="lg-link" onclick="openLegal('aviso')">Aviso legal</button><span class="lg-sep">·</span><button type="button" class="lg-link" onclick="openLegal('priv')">Política de privacidad</button><div class="lg-copy">© 2026 <b>Sergi Cruceta Arboles</b> · Todos los derechos reservados</div></div>
+<div class="lg-foot"><button type="button" class="lg-link" onclick="openLegal('aviso')">Aviso legal</button><span class="lg-sep">·</span><button type="button" class="lg-link" onclick="openLegal('priv')">Política de privacidad</button><div class="lg-copy lg-copy-sr">© 2026 <b>Sergi Cruceta Arboles</b> · Todos los derechos reservados</div></div>
 <button type="button" id="prsFab" onclick="startPresentation()" aria-label="Iniciar modo presentación para dejar de fondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Modo presentación</button>
 </div><!-- /#appContent -->
 
@@ -10275,7 +10276,7 @@ function pkMount(){
   const f=document.getElementById('loginForm'); if(!f||document.getElementById('pkBtn')||!lsGet(PK_KEY,null)||!pkOk()) return;
   const b=document.createElement('button'); b.type='button'; b.id='pkBtn'; b.className='pk-btn';
   b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v3.5c0 2-.5 3.8-1.5 5.5M8 20c1-1.7 1.5-3.5 1.5-5.5V11a2.5 2.5 0 015 0v3.5c0 1.4.2 2.7.7 4M5 17c.6-1.2 1-2.7 1-4.5V11a6 6 0 0112 0v1.5M17 21c.5-1 .8-2 .9-3"/></svg><span>Entrar con Face ID / Touch ID</span>';
-  b.onclick=pkLogin; (function(){ var anc=f.querySelector('#ssoBox')||(f.querySelector('.lg-brand')&&f.querySelector('.lg-brand').nextElementSibling)||f.firstElementChild; if(anc) f.insertBefore(b,anc); else f.insertBefore(b,f.firstChild); })();
+  b.onclick=pkLogin; (function(){ var anc=f.querySelector('#ssoBox')||(f.querySelector('.lg-brand')&&f.querySelector('.lg-brand').nextElementSibling)||f.firstElementChild; if(anc&&anc.parentNode) anc.parentNode.insertBefore(b,anc); else f.insertBefore(b,f.firstChild); })();
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',pkMount); else pkMount();
 
@@ -26629,7 +26630,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.65 · Fase 46';
+ window.__APP_VER='v0.68 · Fase 49';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -29574,4 +29575,103 @@ html:not([data-theme="dark"]) body .sidebar .now-card #nowCurRow .now-k::before{
 @media (max-width:700px){ html body #sbNow{margin:0!important} }
 
 @media (max-width:700px){ html body .ac{padding-top:0!important} html body .ac nav.ac-nav{margin-bottom:12px!important} }
+</style>
+<style id="fase47-login">
+/* Fase 47 · Entrada: jerarquía y cristal sutil. Solo aspecto, el acceso no cambia. */
+#loginScreen .login-box{width:min(344px,calc(100vw - 40px));max-width:344px;box-sizing:border-box;padding:30px 28px 20px;border-radius:24px;border:1px solid rgba(179,155,110,.26);background:rgba(251,249,245,.38);-webkit-backdrop-filter:blur(12px) saturate(1.08);backdrop-filter:blur(12px) saturate(1.08);box-shadow:0 26px 54px -34px rgba(31,45,58,.26),inset 0 1px 0 rgba(255,255,255,.5)}
+#loginScreen .lx-trigger{min-height:46px;padding:0 20px;border-radius:12px;border:1px solid rgba(31,61,51,.55);background:rgba(255,255,255,.26);color:var(--lx-green,#1f3d33);-webkit-text-fill-color:var(--lx-green,#1f3d33);font-size:.7rem;font-weight:500;letter-spacing:.2em;box-shadow:none;transition:background .3s,color .3s,border-color .3s}
+#loginScreen .lx-trigger .lx-chev{stroke:currentColor;opacity:.7}
+#loginScreen .lx-trigger:hover,#loginScreen .lx-trigger:focus-visible{background:rgba(31,61,51,.92);border-color:rgba(31,61,51,.92);color:#f6f1e6;-webkit-text-fill-color:#f6f1e6}
+#loginScreen .lx-open .lx-trigger{background:rgba(255,255,255,.4);border-color:var(--lx-gold,#a88b4a);color:var(--lx-green,#1f3d33);-webkit-text-fill-color:var(--lx-green,#1f3d33)}
+#loginScreen .lx-trigger:focus-visible{outline:2px solid var(--lx-gold,#a88b4a);outline-offset:3px}
+#loginScreen .login-access-row{margin-top:16px;gap:2px;opacity:.95}
+#loginScreen .login-access-row .login-forgot{font-size:.7rem;letter-spacing:.1em;color:#3f4b45;text-shadow:0 0 10px rgba(251,249,245,.9);text-decoration:none;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+#loginScreen .login-access-row .login-forgot:hover,#loginScreen .login-access-row .login-forgot:focus-visible{color:var(--lx-gold-d,#7a6538);border-bottom-color:var(--lx-gold,#a88b4a)}
+#loginScreen .login-access-row>span[aria-hidden]{font-size:0}
+#loginScreen .login-access-row>span[aria-hidden]::after{content:"\00b7";font-size:1rem;margin:0 8px;color:var(--lx-gold,#a88b4a)}
+#loginScreen .login-box .lg-mini{margin:12px 0 0!important;padding:0!important;border:0!important}
+#loginScreen .login-box .lg-mini .lg-link{font-size:.62rem!important;letter-spacing:.16em!important;text-transform:uppercase;color:#5f675f!important;-webkit-text-fill-color:#5f675f!important;text-shadow:0 0 10px rgba(251,249,245,.9)}
+#loginScreen .login-box .lg-mini .lg-link:hover,#loginScreen .login-box .lg-mini .lg-link:focus-visible{color:var(--lx-gold-d,#7a6538)!important;-webkit-text-fill-color:var(--lx-gold-d,#7a6538)!important}
+@media(prefers-reduced-transparency:reduce){#loginScreen .login-box{background:rgba(251,249,245,.96);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@keyframes lxFade47{from{opacity:0}to{opacity:1}}
+#loginScreen{animation:lxFade47 1.3s ease both}
+@media(prefers-reduced-motion:reduce){#loginScreen{animation:none}#loginScreen .lx-trigger{transition:none}#loginScreen .lx-trigger:hover{transform:none}}
+@media(max-width:480px){#loginScreen .login-box{width:min(304px,calc(100vw - 48px));max-width:304px;padding:24px 22px 16px}}
+@media(max-width:380px){#loginScreen .login-box{padding:26px 22px 18px}}
+</style>
+<style id="fase47-placa">
+/* Fase 47 · Placa de piedra grabada en el muro de la fachada. El texto legal sigue en el pie, accesible para lectores de pantalla. */
+#loginScreen .lg-copy-fixed{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;padding:0!important;background:none!important;box-shadow:none!important}
+#loginScreen .lx-fac{--lx-S:min(100vw,88dvh);position:fixed;left:calc(50% + var(--px,0px));top:calc(50% + var(--py,0px));width:var(--lx-S);height:var(--lx-S);transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+#loginScreen .lx-pl{position:absolute;left:10.5%;top:60.4%;width:6.4%;height:3.5%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.12;letter-spacing:.02em;font-size:calc(var(--lx-S)*.0057);font-family:"Cormorant Garamond",Baskerville,"Baskerville Old Face","Hoefler Text",Georgia,serif;-webkit-text-size-adjust:none;text-size-adjust:none;color:rgba(92,78,50,.94);text-shadow:0 1px 0 rgba(255,255,255,.6),0 -.5px 0 rgba(84,68,40,.25);background:linear-gradient(135deg,rgba(229,219,197,.42) 0%,rgba(211,199,173,.42) 100%);border-radius:1px;box-shadow:inset 1px 1px 2px rgba(96,80,50,.40),inset -1px -1px 1px rgba(255,255,255,.55),0 0 0 .5px rgba(120,104,72,.30);transform-origin:50% 50%;overflow:visible;transition:transform .45s cubic-bezier(.16,1,.3,1),box-shadow .45s,background .45s;pointer-events:auto;cursor:default;-webkit-user-select:none;user-select:none}
+#loginScreen .lx-pl b{font-weight:600}
+#loginScreen .lx-pl::after{content:"";position:absolute;inset:-12px}
+#loginScreen .lx-pl.open{transform:scale(3.3);z-index:6;background:linear-gradient(135deg,rgba(232,223,202,.97) 0%,rgba(214,202,176,.97) 100%);box-shadow:inset 1px 1px 2px rgba(96,80,50,.35),inset -1px -1px 1px rgba(255,255,255,.6),0 6px 14px -3px rgba(80,66,40,.38)}
+@media(hover:hover){#loginScreen .lx-pl:hover{transform:scale(3.3);z-index:6;background:linear-gradient(135deg,rgba(232,223,202,.97) 0%,rgba(214,202,176,.97) 100%);box-shadow:inset 1px 1px 2px rgba(96,80,50,.35),inset -1px -1px 1px rgba(255,255,255,.6),0 6px 14px -3px rgba(80,66,40,.38)}}
+@media(prefers-reduced-motion:reduce){#loginScreen .lx-pl{transition:none}}
+@media(max-width:600px){#loginScreen .lx-pl{transform-origin:0 50%}#loginScreen .lx-pl.open{transform:scale(6.2)}}
+</style>
+<script id="fase47-placa">
+(function(){
+ 'use strict';
+ if(window.__mpCA===true){ var l=document.querySelector('#lxSello .as-l'); if(l) l.textContent='Tots els drets reservats'; }
+})();
+</script>
+<style id="fase49-sello">
+/* Fase 49 · Sello de autoría en serif grabado (abajo a la derecha de la página académica) y placa ampliada nítida en el acceso. */
+:root{--sello-grano:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .16  0 0 0 .13 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.lg-foot .lg-copy-sr{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important;white-space:nowrap!important}
+body .app-sello{position:relative;box-sizing:border-box;width:min(292px,calc(100% - 24px));margin:18px max(72px,env(safe-area-inset-right,0px)) 2px auto;padding:15px 18px 13px;text-align:center;color:#5b4b2d;background:var(--sello-grano),linear-gradient(160deg,#ece3cc 0%,#ddd0b0 55%,#d2c4a2 100%);border:1px solid rgba(110,92,58,.55);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 12px 24px -14px rgba(52,40,20,.5),0 2px 4px rgba(52,40,20,.18);user-select:none;-webkit-user-select:none}
+body .app-sello::before{content:"";position:absolute;inset:5px;border:1px solid rgba(110,92,58,.38);border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.5);pointer-events:none}
+body .app-sello span{display:block;font-family:Baskerville,"Baskerville Old Face","Hoefler Text",Georgia,"Times New Roman",serif!important}
+body .app-sello .as-n{font-size:14px;font-weight:600;letter-spacing:.05em;line-height:1.25;text-shadow:0 1px 0 rgba(255,255,255,.75),0 -1px 0 rgba(70,55,30,.28)}
+body .app-sello .as-r{width:34px;height:1px;margin:8px auto 7px;background:linear-gradient(90deg,transparent,#9c8248,transparent)}
+body .app-sello .as-l{font-size:9px;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:#6a5a3a;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+body.ac-immersive .app-sello,body.att-on .app-sello{display:none!important}
+@media print{.app-sello{display:none!important}}
+@media(max-width:900px){body .app-sello{margin-right:max(14px,env(safe-area-inset-right,0px));margin-bottom:20px}}
+/* Placa del acceso: tarjeta nítida a tamaño real en lugar de ampliar la placa pequeña */
+#loginScreen .lx-pl.open,#loginScreen .lx-pl:hover{transform:none!important;background:linear-gradient(135deg,rgba(229,219,197,.42),rgba(211,199,173,.42))!important}
+@media(hover:hover){#loginScreen .lx-pl:hover{transform:none!important}}
+#loginScreen .lx-big{position:absolute;left:50%;bottom:calc(100% + 8px);width:292px;box-sizing:border-box;padding:15px 18px 13px;text-align:center;color:#5b4b2d;background:var(--sello-grano),linear-gradient(160deg,#ece3cc 0%,#ddd0b0 55%,#d2c4a2 100%);border:1px solid rgba(110,92,58,.55);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 14px 28px -12px rgba(52,40,20,.55),0 2px 4px rgba(52,40,20,.25);opacity:0;visibility:hidden;transform:translate(-50%,6px);transition:opacity .3s,transform .4s cubic-bezier(.16,1,.3,1),visibility 0s .3s;pointer-events:none;z-index:7;font-size:14px;letter-spacing:0;line-height:1.25}
+#loginScreen .lx-big::before{content:"";position:absolute;inset:5px;border:1px solid rgba(110,92,58,.38);border-radius:2px;pointer-events:none}
+#loginScreen .lx-big span{display:block;font-family:Baskerville,"Baskerville Old Face","Hoefler Text",Georgia,"Times New Roman",serif!important;text-shadow:none}
+#loginScreen .lx-big .l1{font-size:14px;font-weight:600;letter-spacing:.05em;text-shadow:0 1px 0 rgba(255,255,255,.75),0 -1px 0 rgba(70,55,30,.28)}
+#loginScreen .lx-big .r{width:34px;height:1px;margin:8px auto 7px;background:linear-gradient(90deg,transparent,#9c8248,transparent)}
+#loginScreen .lx-big .l2{font-size:9px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#6a5a3a;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+#loginScreen .lx-pl.open .lx-big{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+@media(hover:hover){#loginScreen .lx-pl:hover .lx-big{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}}
+@media(prefers-reduced-motion:reduce){#loginScreen .lx-big{transition:none}}
+@media(max-width:600px){#loginScreen .lx-big{left:0;transform:translate(0,6px);width:min(292px,86vw)}#loginScreen .lx-pl.open .lx-big{transform:translate(0,0)}}
+#loginScreen .lx-sello{position:fixed;z-index:3;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));box-sizing:border-box;width:min(292px,calc(100vw - 44px));padding:15px 18px 13px;text-align:center;color:#5b4b2d;background:var(--sello-grano),linear-gradient(160deg,#ece3cc 0%,#ddd0b0 55%,#d2c4a2 100%);border:1px solid rgba(110,92,58,.55);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 12px 24px -14px rgba(52,40,20,.5),0 2px 4px rgba(52,40,20,.18);pointer-events:none;user-select:none;-webkit-user-select:none}
+#loginScreen .lx-sello::before{content:"";position:absolute;inset:5px;border:1px solid rgba(110,92,58,.38);border-radius:2px;pointer-events:none}
+#loginScreen .lx-sello span{display:block;font-family:Baskerville,"Baskerville Old Face","Hoefler Text",Georgia,"Times New Roman",serif!important}
+#loginScreen .lx-sello .as-n{font-size:14px;font-weight:600;letter-spacing:.05em;line-height:1.25;text-shadow:0 1px 0 rgba(255,255,255,.75),0 -1px 0 rgba(70,55,30,.28)}
+#loginScreen .lx-sello .as-r{width:34px;height:1px;margin:8px auto 7px;background:linear-gradient(90deg,transparent,#9c8248,transparent)}
+#loginScreen .lx-sello .as-l{font-size:9px;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:#6a5a3a;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+@media(max-width:600px){#loginScreen .lx-sello{width:min(250px,calc(100vw - 28px));right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:11px 14px 10px;opacity:.94}#loginScreen .lx-sello .as-n{font-size:12.5px}#loginScreen .lx-sello .as-l{font-size:8px}}
+/* Sello en una sola línea */
+#loginScreen .lx-sello{display:flex;align-items:center;justify-content:center;gap:12px;width:auto;max-width:calc(100vw - 20px);padding:10px 20px;white-space:nowrap}
+#loginScreen .lx-sello span{display:inline-block}
+#loginScreen .lx-sello .as-n{font-size:13px}
+#loginScreen .lx-sello .as-r{width:1px;height:14px;margin:0;background:linear-gradient(180deg,transparent,#9c8248,transparent)}
+#loginScreen .lx-sello .as-l{font-size:11px;letter-spacing:.06em;text-transform:none;font-weight:500}
+@media(max-width:600px){#loginScreen .lx-sello{width:auto;gap:7px;padding:8px 10px;right:10px;bottom:8px}#loginScreen .lx-sello .as-n{font-size:9.6px;letter-spacing:.02em}#loginScreen .lx-sello .as-l{font-size:8.2px;letter-spacing:.02em}#loginScreen .lx-sello .as-r{height:10px}}
+/* Versión discreta y sutil: una sola línea */
+#loginScreen .lx-sello{right:max(18px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));gap:9px;padding:6px 14px;background:rgba(228,219,196,.42)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(110,92,58,.26);border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 6px 14px -10px rgba(52,40,20,.4);opacity:1}
+#loginScreen .lx-sello::before{display:none}
+#loginScreen .lx-sello .as-n{font-size:11.5px;letter-spacing:.04em;line-height:1.2}
+#loginScreen .lx-sello .as-r{width:3px;height:3px;border-radius:50%;margin:0;background:#9c8248;opacity:.8;flex:none}
+#loginScreen .lx-sello .as-l{font-size:8.2px;letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+@media(max-width:600px){#loginScreen .lx-sello{right:50%;transform:translateX(50%);bottom:max(10px,env(safe-area-inset-bottom,0px));gap:6px;padding:5px 9px}#loginScreen .lx-sello .as-n{font-size:9.6px;letter-spacing:.02em}#loginScreen .lx-sello .as-l{font-size:6.6px;letter-spacing:.1em}}
+/* Todo en mayúsculas y centrado abajo */
+#loginScreen .lx-sello{right:auto!important;left:50%!important;transform:translateX(-50%)!important;bottom:max(14px,env(safe-area-inset-bottom,0px))!important;text-transform:uppercase}
+#loginScreen .lx-sello .as-n{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+#loginScreen .lx-sello .as-l{font-size:8.6px;letter-spacing:.16em;text-transform:uppercase}
+@media(max-width:600px){#loginScreen .lx-sello{bottom:max(10px,env(safe-area-inset-bottom,0px))!important;gap:5px;padding:5px 7px}#loginScreen .lx-sello .as-n{font-size:7.6px;letter-spacing:.07em}#loginScreen .lx-sello .as-l{font-size:6.2px;letter-spacing:.07em}}
+/* Mismo tipo, tamaño y grosor en las dos partes */
+#loginScreen .lx-sello .as-n,#loginScreen .lx-sello .as-l{font-size:10.5px!important;font-weight:600!important;letter-spacing:.14em!important;line-height:1.2;text-transform:uppercase!important;color:#5b4b2d;text-shadow:0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(70,55,30,.2)}
+@media(max-width:600px){#loginScreen .lx-sello .as-n,#loginScreen .lx-sello .as-l{font-size:7.4px!important;letter-spacing:.07em!important}}
+/* Sin fondo: solo texto grabado */
+#loginScreen .lx-sello{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important;padding:4px 6px!important}
 </style>
