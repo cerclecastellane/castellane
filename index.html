@@ -3189,11 +3189,10 @@ html[data-theme="dark"],html[data-theme="dark"] body{background-color:#121212}
     <button type="button" class="login-forgot" onclick="setLoginError('Pide a tu profesor o al centro que te recuerde tus credenciales.')">¿Olvidaste tu contraseña?</button>
     <div class="login-access-row"><button type="button" class="login-forgot" id="loginModeBtn" onclick="loginSetMode()"></button><span aria-hidden="true">/</span><button type="button" class="login-forgot" id="redAskBtn" onclick="redAskOpen()">Pedir acceso</button></div>
     </div>    </div></div>
-    <div class="lg-mini"><button type="button" class="lg-link" onclick="openLegal('priv')">Política de privacidad</button></div>
   </form>
   </div>
   <div class="lg-copy lg-copy-fixed">© 2026 <b>Sergi Cruceta Arboles</b> · Todos los derechos reservados</div>
-  <div class="lx-sello" id="lxSello" aria-hidden="true"><span class="as-n">© 2026 Sergi Cruceta Arboles</span><span class="as-r"></span><span class="as-l">Todos los derechos reservados</span></div>
+  <div class="lx-sello" id="lxSello"><span class="as-n" aria-hidden="true">© 2026 Sergi Cruceta Arboles</span><span class="as-r" aria-hidden="true"></span><span class="as-l" aria-hidden="true">Todos los derechos reservados</span><span class="as-r as-r2" aria-hidden="true"></span><span class="lg-mini lx-priv"><button type="button" class="lg-link" onclick="openLegal('priv')">Política de privacidad</button></span></div>
 </div>
 
 <style id="minimalLinks">
@@ -26630,7 +26629,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.68 · Fase 49';
+ window.__APP_VER='v0.69 · Fase 50';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -29578,7 +29577,7 @@ html:not([data-theme="dark"]) body .sidebar .now-card #nowCurRow .now-k::before{
 </style>
 <style id="fase47-login">
 /* Fase 47 · Entrada: jerarquía y cristal sutil. Solo aspecto, el acceso no cambia. */
-#loginScreen .login-box{width:min(344px,calc(100vw - 40px));max-width:344px;box-sizing:border-box;padding:30px 28px 20px;border-radius:24px;border:1px solid rgba(179,155,110,.26);background:rgba(251,249,245,.38);-webkit-backdrop-filter:blur(12px) saturate(1.08);backdrop-filter:blur(12px) saturate(1.08);box-shadow:0 26px 54px -34px rgba(31,45,58,.26),inset 0 1px 0 rgba(255,255,255,.5)}
+#loginScreen .login-box{width:min(344px,calc(100vw - 40px));max-width:344px;box-sizing:border-box;padding:30px 28px 20px;border-radius:24px;border:1px solid rgba(179,155,110,.26);background:rgba(251,249,245,.1);-webkit-backdrop-filter:blur(12px) saturate(1.08);backdrop-filter:blur(12px) saturate(1.08);box-shadow:0 26px 54px -34px rgba(31,45,58,.26),inset 0 1px 0 rgba(255,255,255,.5)}
 #loginScreen .lx-trigger{min-height:46px;padding:0 20px;border-radius:12px;border:1px solid rgba(31,61,51,.55);background:rgba(255,255,255,.26);color:var(--lx-green,#1f3d33);-webkit-text-fill-color:var(--lx-green,#1f3d33);font-size:.7rem;font-weight:500;letter-spacing:.2em;box-shadow:none;transition:background .3s,color .3s,border-color .3s}
 #loginScreen .lx-trigger .lx-chev{stroke:currentColor;opacity:.7}
 #loginScreen .lx-trigger:hover,#loginScreen .lx-trigger:focus-visible{background:rgba(31,61,51,.92);border-color:rgba(31,61,51,.92);color:#f6f1e6;-webkit-text-fill-color:#f6f1e6}
@@ -29592,12 +29591,42 @@ html:not([data-theme="dark"]) body .sidebar .now-card #nowCurRow .now-k::before{
 #loginScreen .login-box .lg-mini{margin:12px 0 0!important;padding:0!important;border:0!important}
 #loginScreen .login-box .lg-mini .lg-link{font-size:.62rem!important;letter-spacing:.16em!important;text-transform:uppercase;color:#5f675f!important;-webkit-text-fill-color:#5f675f!important;text-shadow:0 0 10px rgba(251,249,245,.9)}
 #loginScreen .login-box .lg-mini .lg-link:hover,#loginScreen .login-box .lg-mini .lg-link:focus-visible{color:var(--lx-gold-d,#7a6538)!important;-webkit-text-fill-color:var(--lx-gold-d,#7a6538)!important}
-@media(prefers-reduced-transparency:reduce){#loginScreen .login-box{background:rgba(251,249,245,.96);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){#loginScreen .login-box{background:rgba(251,249,245,.14);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}}
 @keyframes lxFade47{from{opacity:0}to{opacity:1}}
 #loginScreen{animation:lxFade47 1.3s ease both}
 @media(prefers-reduced-motion:reduce){#loginScreen{animation:none}#loginScreen .lx-trigger{transition:none}#loginScreen .lx-trigger:hover{transform:none}}
 @media(max-width:480px){#loginScreen .login-box{width:min(304px,calc(100vw - 48px));max-width:304px;padding:24px 22px 16px}}
 @media(max-width:380px){#loginScreen .login-box{padding:26px 22px 18px}}
+#loginScreen .login-box{box-shadow:0 18px 40px -26px rgba(31,61,51,.28)!important}
+#loginScreen .login-box .lx-trigger{background:rgba(255,255,255,.12)}
+#loginScreen .login-box .lg-mini,#loginScreen .login-box .lx-trigger{text-shadow:0 0 8px rgba(251,249,245,.9),0 0 2px rgba(251,249,245,.8)}
+html body #loginScreen .login-box{background:rgba(251,249,245,.3)!important;-webkit-backdrop-filter:blur(14px) saturate(1.05)!important;backdrop-filter:blur(14px) saturate(1.05)!important;border:1px solid rgba(179,155,110,.28)!important;border-radius:24px!important;box-shadow:0 18px 40px -26px rgba(31,61,51,.28)!important}
+@media(prefers-reduced-transparency:reduce){html body #loginScreen .login-box{background:rgba(251,249,245,.34)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important}}
+/* Sin rectángulo: cerrado solo se ven el botón y el enlace sobre la fachada; abierto recupera un cristal suave para poder escribir */
+html body #loginScreen .login-box,html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)){background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:transparent!important;box-shadow:none!important}
+html body #loginScreen .login-box.lx-open,html body #loginScreen .login-box:has(.lx-open){background:rgba(251,249,245,.72)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;border-color:rgba(179,155,110,.3)!important;box-shadow:0 18px 40px -26px rgba(31,61,51,.28)!important}
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lx-trigger{background:rgba(251,249,245,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lg-mini{color:#1f3d33;display:block;width:fit-content!important;margin-left:auto!important;margin-right:auto!important;padding:4px 12px;border-radius:999px;background:rgba(251,249,245,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:none}
+/* Política de privacidad: sin fondo, solo texto sobre la fachada */
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lg-mini{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0;padding:4px 0;color:#1f3d33!important;-webkit-text-fill-color:#1f3d33!important;font-weight:600!important;text-shadow:0 0 3px rgba(251,249,245,1),0 0 7px rgba(251,249,245,.95),0 0 14px rgba(251,249,245,.9)!important}
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lg-mini *{color:#1f3d33!important;-webkit-text-fill-color:#1f3d33!important;font-weight:600!important;opacity:1!important;text-shadow:0 0 3px rgba(251,249,245,1),0 0 7px rgba(251,249,245,.95),0 0 14px rgba(251,249,245,.9)!important}
+/* Texto del botón centrado ópticamente: el interletrado deja un hueco final y el chevrón es absoluto */
+html body #loginScreen .lx-trigger{display:flex!important;align-items:center;justify-content:center!important;padding:0 44px!important;text-align:center}
+html body #loginScreen .lx-trigger .lx-trig-l{display:block;width:100%;text-align:center;letter-spacing:.06em;padding-left:.06em;margin:0;line-height:1}
+html body #loginScreen .lx-trigger .lx-chev{position:absolute;right:16px;top:50%;margin-top:-8px}
+/* Botón de acceso más compacto cuando está cerrado */
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lx-trigger{width:max-content!important;min-width:0!important;max-width:100%;min-height:36px!important;margin:0 auto!important;padding:0 38px!important;border-radius:12px!important}
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lx-trigger .lx-trig-l{width:auto;font-size:11.5px!important;letter-spacing:.09em;padding-left:.09em;white-space:nowrap}
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lx-trigger .lx-chev{right:12px;margin-top:-7px;width:14px;height:14px}
+/* Fase 50: entrada suave, estados finos y velo de legibilidad */
+@keyframes lxEntra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html body #loginScreen .login-box:not(.lx-open):not(:has(.lx-open)) .lx-trigger{box-shadow:0 0 26px 10px rgba(251,249,245,.34),0 8px 22px -16px rgba(31,61,51,.35)!important;background:rgba(251,249,245,.55)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;animation:lxEntra .7s cubic-bezier(.2,.7,.2,1) .15s both;transition:border-color .35s ease,box-shadow .35s ease,background-color .35s ease}
+html body #loginScreen .lx-trigger .lx-chev{transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .3s ease;opacity:.8}
+html body #loginScreen .lx-trigger[aria-expanded="true"] .lx-chev{transform:rotate(180deg)}
+html body #loginScreen .lx-trigger:hover{border-color:#b39b6e!important;box-shadow:0 0 30px 12px rgba(251,249,245,.4),0 10px 24px -14px rgba(179,155,110,.55)!important}
+html body #loginScreen .lx-trigger:hover .lx-chev,html body #loginScreen .lx-trigger:focus-visible .lx-chev{opacity:1}
+html body #loginScreen .lx-trigger:focus-visible{outline:1px solid #b39b6e!important;outline-offset:4px!important;border-color:#b39b6e!important}
+@media(prefers-reduced-motion:reduce){html body #loginScreen .login-box .lx-trigger{animation:none!important}html body #loginScreen .lx-trigger,html body #loginScreen .lx-trigger .lx-chev{transition:none!important}}
 </style>
 <style id="fase47-placa">
 /* Fase 47 · Placa de piedra grabada en el muro de la fachada. El texto legal sigue en el pie, accesible para lectores de pantalla. */
@@ -29674,4 +29703,13 @@ body.ac-immersive .app-sello,body.att-on .app-sello{display:none!important}
 @media(max-width:600px){#loginScreen .lx-sello .as-n,#loginScreen .lx-sello .as-l{font-size:7.4px!important;letter-spacing:.07em!important}}
 /* Sin fondo: solo texto grabado */
 #loginScreen .lx-sello{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important;padding:4px 6px!important}
+/* Política de privacidad abajo, sobre la escalinata, justo encima del sello */
+html body #loginScreen .lx-priv{position:fixed!important;z-index:3;left:50%!important;right:auto!important;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 34px);margin:0!important;padding:0!important;width:auto!important;background:none!important;text-align:center}
+html body #loginScreen .lx-priv .lg-link{display:inline-block;background:none!important;border:0!important;border-bottom:1px solid rgba(156,130,72,.55)!important;border-radius:0!important;padding:2px 1px 3px!important;margin:0!important;cursor:pointer;font-family:Baskerville,"Baskerville Old Face","Hoefler Text",Georgia,"Times New Roman",serif!important;font-size:10.5px!important;font-weight:600!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#5b4b2d!important;-webkit-text-fill-color:#5b4b2d!important;text-shadow:0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(70,55,30,.2)!important;opacity:.95;white-space:nowrap}
+html body #loginScreen .lx-priv .lg-link:hover,html body #loginScreen .lx-priv .lg-link:focus-visible{color:#2f5a49!important;-webkit-text-fill-color:#2f5a49!important;border-bottom-color:#2f5a49!important}
+@media(max-width:600px){html body #loginScreen .lx-priv{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 28px)}html body #loginScreen .lx-priv .lg-link{font-size:7.8px!important;letter-spacing:.09em!important}}
+/* Política de privacidad dentro de la misma línea del sello */
+html body #loginScreen .lx-sello .lx-priv{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;display:inline-block!important;pointer-events:auto;padding:0!important;margin:0!important}
+html body #loginScreen .lx-sello .lx-priv .lg-link{padding:0 0 1px!important;border-bottom:1px solid rgba(156,130,72,.45)!important;letter-spacing:.14em!important}
+@media(max-width:600px){html body #loginScreen .lx-sello{flex-wrap:wrap;white-space:normal;row-gap:3px;max-width:calc(100vw - 14px)}html body #loginScreen .lx-sello .as-r,html body #loginScreen .lx-sello .as-r2{display:none}html body #loginScreen .lx-sello .as-n,html body #loginScreen .lx-sello .as-l{flex:0 0 100%;text-align:center}html body #loginScreen .lx-sello .lx-priv{flex:0 0 100%;text-align:center}html body #loginScreen .lx-sello .lx-priv .lg-link{font-size:7.4px!important;letter-spacing:.07em!important}}
 </style>

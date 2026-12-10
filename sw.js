@@ -1,7 +1,7 @@
 /* Cercle Castellane · service worker (Fase 32)
    Guarda la app para usarla sin conexión. No toca datos personales:
    las llamadas a Supabase, Google, Microsoft, etc. siempre van a la red. */
-const VERSION = 'cercle-v49';
+const VERSION = 'cercle-v50';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/logo-lasalle.png', 'img/logo-lasalle-barra.png', 'img/login-marca.png', 'img/login-fondo.jpg', 'img/despacho-fondo.jpg', 'img/favicon-64.png', 'img/apple-touch-icon-180.png'];
 const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
