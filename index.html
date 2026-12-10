@@ -83,7 +83,7 @@ button,a,select,summary{touch-action:manipulation}
   save.onclick=()=>{const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data[k]=localStorage.getItem(k)}const blob=new Blob([JSON.stringify({format:'daw-storage-backup-v1',data},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='copia-horario.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
   const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar copia';
   const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
-  restore.onclick=()=>input.click();input.onchange=async()=>{try{const backup=JSON.parse(await input.files[0].text());if(backup.format!=='daw-storage-backup-v1'||!backup.data||typeof backup.data!=='object'||Array.isArray(backup.data))throw Error();const entries=Object.entries(backup.data);if(entries.some(([k,v])=>typeof v!=='string'||['__proto__','constructor','prototype'].includes(k)))throw Error();if(!confirm('Restaurar esta copia sustituirá las claves coincidentes. ¿Continuar?'))return;entries.forEach(([k,v])=>localStorage.setItem(k,v));p.textContent='Copia restaurada en esta vista. No recargues: inicia sesión para continuar. Antes de salir, exporta otra copia.';if(typeof loginFirstRun==='function')loginFirstRun()}catch(e){p.textContent='No se ha podido restaurar la copia. Selecciona un archivo exportado desde esta opción.'}};
+  restore.onclick=()=>input.click();input.onchange=async()=>{try{const backup=JSON.parse(await (function(f){if(!f||f.size>12e6)throw Error();return f.text()})(input.files[0]));if(backup.format!=='daw-storage-backup-v1'||!backup.data||typeof backup.data!=='object'||Array.isArray(backup.data))throw Error();const entries=Object.entries(backup.data);if(entries.some(([k,v])=>typeof v!=='string'||['__proto__','constructor','prototype'].includes(k)))throw Error();if(!confirm('Restaurar esta copia sustituirá las claves coincidentes. ¿Continuar?'))return;entries.forEach(([k,v])=>localStorage.setItem(k,v));p.textContent='Copia restaurada en esta vista. No recargues: inicia sesión para continuar. Antes de salir, exporta otra copia.';if(typeof loginFirstRun==='function')loginFirstRun()}catch(e){p.textContent='No se ha podido restaurar la copia. Selecciona un archivo exportado desde esta opción.'}};
   box.append(save,document.createTextNode(' '),restore,input);form.prepend(box);
  });
 })();
@@ -5093,6 +5093,7 @@ function exportDiary(){
 function backupDiary(){ downloadText('Diario_de_clase_copia.json', JSON.stringify(loadDiary(), null, 2), 'application/json'); }
 function restoreDiary(input){
   const f = input.files && input.files[0]; if(!f) return;
+  if(f.size > 12e6){ alert('El archivo es demasiado grande para ser una copia del diario (máximo 12 MB).'); input.value=''; return; }
   const r = new FileReader();
   r.onload = ()=>{
     try{
@@ -15101,7 +15102,7 @@ function pasNotice(){return'<p class="pas-hint pas-notice"><b>Dónde se guardan 
 window.pasBackup=function(){try{localStorage.setItem('daw_pastoral_lastbk',ymd(new Date()))}catch(e){}pasDownload('pastoral-copia-'+ymd(new Date())+'.json',JSON.stringify({app:'horario-daw-pastoral',v:1,reg:load(),att:loadAtt(),sites:loadSites(),items:kAll(),over:ovMap(),ex:exMap(),fav:DEF,goal:goalGet(),reminders:window.pasReminderSettings?window.pasReminderSettings():null}),'application/json')};
 window.pasRestore=function(){
  var i=document.createElement('input');i.type='file';i.accept='application/json,.json';
- i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;var r=new FileReader();
+ i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;if(f.size>12e6){alert('El archivo es demasiado grande para ser una copia de Pastoral (máximo 12 MB).');return}var r=new FileReader();
   r.onload=function(){try{var o=JSON.parse(r.result);if(!o||o.app!=='horario-daw-pastoral'||!Array.isArray(o.reg)||!Array.isArray(o.att))throw 0;
    if(!confirm('Esto reemplazará los datos actuales de Pastoral por los de la copia. ¿Continuar?'))return;
    var ok=save(o.reg)&&saveAtt(o.att)&&saveSites(Array.isArray(o.sites)?o.sites:[])&&(o.items?kSave(o.items):true);
