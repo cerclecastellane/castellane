@@ -2443,6 +2443,17 @@ body.fs-1 .ql-stats,body.fs-2 .ql-stats,body.dys .ql-stats{grid-template-columns
   body.fs-2 .ql-ev-row,body.dys .ql-ev-row{flex-wrap:wrap}
   body.fs-2 .ql-ev-row .ql-done,body.dys .ql-ev-row .ql-done{margin-left:56px}
 }
+.att-mine{margin:0 0 22px;padding:16px 18px;background:#fbf9f5;border:1px solid var(--rule)}
+.att-mine h3{margin:0 0 10px;font-size:15px;letter-spacing:.14em;text-transform:uppercase}.att-mine h3 small{font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted,#6b6b60);margin-left:8px}
+.att-mine .am-hint,.att-mine .am-note{margin:6px 0;font-size:13px;line-height:1.7;color:var(--muted,#6b6b60)}
+.am-top{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--rule);background:#fff}.am-top div{padding:10px 6px;text-align:center;border-right:1px solid var(--rule)}.am-top div:last-child{border-right:none}
+.am-top b{display:block;font-size:20px}.am-top span{font-size:11px;letter-spacing:.08em;text-transform:uppercase}.am-top.warn>div:first-child b{color:var(--claret,#8a3b3b)}
+.am-list{list-style:none;margin:12px 0 0;padding:0}.am-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(80px,1.2fr);gap:4px 12px;padding:9px 0;border-top:1px solid var(--rule);align-items:center}
+.am-nm{font-weight:600}.am-bar{display:block;height:8px;background:#e9e4d6;border-radius:4px;overflow:hidden}.am-bar i{display:block;height:100%;background:#7fb69a}.am-row.warn .am-bar i{background:#8a3b3b}
+.am-val{grid-column:1/-1;font-size:13px;line-height:1.6}.am-row.warn .am-val{color:var(--claret,#8a3b3b)}
+.am-top div,.am-row>*{min-width:0}
+@media(max-width:520px){.att-mine{padding:14px 12px}.am-top b{font-size:17px}.am-top div{padding:10px 2px}.am-top span{font-size:9px;letter-spacing:.02em}}
+@media print{.att-mine{display:none}}
 </style>
 <style id="apuntes-curso-pro">
 /* ===== APUNTES POR CURSO · edición profesional ===== */
@@ -8346,6 +8357,7 @@ function renderAttView(container){
   let h=`<div class="att"><div class="att-head"><div class="att-kicker">Parte de control</div>
     <h2 class="att-title">Asistencia por horas</h2>
     <div class="att-date"><button onclick="navigateDay(-1)" aria-label="Día anterior">&#8249;</button><span>${escapeHtml(formatDate(d))}</span><button onclick="navigateDay(1)" aria-label="Día siguiente">&#8250;</button></div></div>`;
+  h+=attMineHTML();
   if(!slots.length){
     h+=`<div class="att-empty">No hay clases este día.</div></div>`; container.innerHTML=h; return;
   }
@@ -8493,6 +8505,38 @@ function attPicHTML(curSubj){
 }
 const ATT_NAMES={P:'Presente',F:'Falta',R:'Retraso',J:'Justificada',C:'Convalidada'};
 function attSetHour(t){ attHour=t; renderCurrentView(); }
+/* ===== Mi resumen de asistencia (solo lectura, calculado con las mismas marcas) ===== */
+const ATT_MIN_REF=75;
+function attMine(){
+  const A=loadAtt(), me=attMe(); if(!me) return null;
+  const by={}, tot={P:0,F:0,R:0,J:0,C:0,s:0};
+  Object.keys(A.marks||{}).forEach(k=>{
+    const v=(A.marks[k]||{})[me.id]; if(!v||tot[v]===undefined) return;
+    const subj=attSubjOf(k)||'Otras clases', o=by[subj]||(by[subj]={P:0,F:0,R:0,J:0,C:0,s:0});
+    o[v]++; o.s++; tot[v]++; tot.s++;
+  });
+  const pc=o=>{ const n=o.P+o.F+o.R+o.J; return n?Math.round((o.P+o.R+o.J)*100/n):null; };
+  const rows=Object.keys(by).map(n=>Object.assign({name:n,pct:pc(by[n])},by[n])).sort((a,b)=>(a.pct===null)-(b.pct===null)||(a.pct-b.pct)||a.name.localeCompare(b.name,'es'));
+  return {me:me,tot:Object.assign({pct:pc(tot)},tot),rows:rows};
+}
+function attMineHTML(){
+  const A=loadAtt(), M=attMine();
+  if(!M){
+    if(!A.roster.length) return '';
+    return `<section class="att-mine att-noprint" aria-label="Mi resumen de asistencia"><h3>Mi resumen</h3><p class="am-hint">Elige quién eres en la lista para ver tus faltas y tu porcentaje.</p><select class="att-q-sel" aria-label="¿Quién eres en la lista de alumnos?" onchange="attSetMe(this.value)"><option value="">¿Quién eres?</option>`+A.roster.map(x=>`<option value="${escapeAttr(String(x.id))}">${escapeHtml(x.name)}</option>`).join('')+`</select></section>`;
+  }
+  const t=M.tot;
+  if(!t.s) return `<section class="att-mine att-noprint" aria-label="Mi resumen de asistencia"><h3>Mi resumen</h3><p class="am-hint">Todavía no hay clases marcadas para ${escapeHtml(M.me.name)}. Marca P, F, R o J en una clase y aparecerá aquí.</p></section>`;
+  const warn=t.pct!==null&&t.pct<ATT_MIN_REF;
+  const rows=M.rows.map(r=>{
+    const w=r.pct!==null&&r.pct<ATT_MIN_REF;
+    return `<li class="am-row${w?' warn':''}"><span class="am-nm">${escapeHtml(r.name)}</span><span class="am-bar" role="img" aria-label="${r.pct===null?'Sin porcentaje':r.pct+'% de asistencia'}"><i style="width:${r.pct||0}%"></i></span><span class="am-val"><b>${r.pct===null?'—':r.pct+' %'}</b> · ${r.F} F · ${r.R} R · ${r.J} J${r.C?` · ${r.C} C`:''} · ${r.s} ${r.s===1?'clase':'clases'}${w?' · bajo '+ATT_MIN_REF+' %':''}</span></li>`;
+  }).join('');
+  return `<section class="att-mine att-noprint" aria-label="Mi resumen de asistencia"><h3>Mi resumen <small>${escapeHtml(M.me.name)}</small></h3>
+    <div class="am-top${warn?' warn':''}"><div><b>${t.pct===null?'—':t.pct+' %'}</b><span>Asistencia</span></div><div><b>${t.F}</b><span>Faltas</span></div><div><b>${t.R}</b><span>Retrasos</span></div><div><b>${t.J}</b><span title="Justificadas">Justif.</span></div><div><b>${t.s}</b><span>Clases</span></div></div>
+    <ul class="am-list">${rows}</ul><p class="am-note">El porcentaje cuenta presentes, retrasos y justificadas sobre las clases marcadas. La referencia de ${ATT_MIN_REF} % es una guía de la app, no la norma de tu centro.</p></section>`;
+}
+
 /* ===== Mi asistencia: botones P/F/R/J dentro de cada clase (sincronizados con «Asistencia por horas») ===== */
 function attMe(){
   const A=loadAtt(); return A.roster.find(x=>String(x.id)===String(A.meId))||null;
@@ -21691,7 +21735,7 @@ html body header.top-bar .top-right>button.as-launch,html body header.top-bar .t
 .nx-at th{font-size:0.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.6;text-align:left;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.14);white-space:nowrap}
 .nx-at td{padding:16px 14px;border-bottom:1px solid rgba(0,0,0,.07);vertical-align:middle}.nx-at .nu{text-align:right}.nx-at th.nu{text-align:right}
 .nx-at .nm{font-weight:600}.nx-at .nm small{display:block;font-weight:400;font-size:0.75rem;opacity:.55;margin-top:2px}
-.nx-at .nb{min-width:200px}.nx-at .nb em{display:block;font-style:normal;font-size:0.75rem;opacity:.65;margin-top:4px}
+.nx-at .nx-lim{min-width:200px}.nx-at .nx-lim em{display:block;font-style:normal;font-size:0.75rem;opacity:.65;margin-top:4px}
 .nx-bar{display:block;height:5px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden}.nx-bar i{display:block;height:100%;border-radius:99px}
 .nx-ok{background:#4a7c59}.nx-warn{background:#c9962b}.nx-edge{background:#d4772c}.nx-lost{background:#a04a4a}
 .nx-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4a7c59}
@@ -21699,7 +21743,7 @@ html body header.top-bar .top-right>button.as-launch,html body header.top-bar .t
 .nx-at tfoot td{font-weight:600;border-bottom:0;border-top:1px solid rgba(0,0,0,.14);padding-top:14px}.nx-note{font-size:0.75rem;opacity:.6;margin:12px 0 0;max-width:80ch;line-height:1.6}
 @media(max-width:700px){.nx-at thead{display:none}.nx-at,.nx-at tbody,.nx-at tfoot,.nx-at tr,.nx-at td{display:block;width:100%;box-sizing:border-box}
 .nx-at tr{border:1px solid rgba(0,0,0,.1);border-radius:14px;margin-bottom:10px;padding:8px 4px}.nx-at td{border:0;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;text-align:right}
-.nx-at td::before{content:attr(data-l);font-size:0.75rem;opacity:.55;text-transform:uppercase;letter-spacing:.05em;margin-right:12px;text-align:left}.nx-at td.nm{font-size:1rem;display:block;text-align:left}.nx-at td.nm::before{display:none}.nx-at .nb{display:block;min-width:0}.nx-at tfoot td::before{display:none}}
+.nx-at td::before{content:attr(data-l);font-size:0.75rem;opacity:.55;text-transform:uppercase;letter-spacing:.05em;margin-right:12px;text-align:left}.nx-at td.nm{font-size:1rem;display:block;text-align:left}.nx-at td.nm::before{display:none}.nx-at .nx-lim{display:block;min-width:0}.nx-at tfoot td::before{display:none}}
 /* menú desplegable de la cabecera */
 .nx-hm{position:relative;display:flex}
 .nx-hm-btn{width:30px;height:30px;border:0;background:none;border-radius:8px;cursor:pointer;color:inherit;opacity:.5;display:flex;align-items:center;justify-content:center;padding:0}
@@ -21801,8 +21845,8 @@ const tot=R.reduce((t,x)=>({att:t.att+x.att,F:t.F+x.F,J:t.J+x.J,lim:t.lim+x.lim,
 const risk=R.filter(x=>x.S.k!=='ok').length;
 const rows=R.map(x=>{const st=x.S.k==='ok'?'<span class="nx-dot" title="'+x.S.t+'"></span>':'<span class="nx-tag nx-'+x.S.k+'">'+E(x.S.t)+'</span>';
 return '<tr><td class="nm" data-l="Asignatura">'+E(x.n)+'<small>'+x.reg+' de '+x.h+' h registradas'+(x.conv?' · convalidada: no cuenta para el límite':'')+'</small></td><td class="nu" data-l="Asistencia">'+(x.pct==null?'—':x.pct+' %')+'</td><td class="nu" data-l="Asistidas">'+x.att+'</td><td class="nu" data-l="No asistidas">'+x.F+'</td><td class="nu" data-l="Justificadas">'+x.J+'</td>'
-+'<td class="nb" data-l="Uso del límite"><span class="nx-bar"><i class="nx-'+x.S.k+'" style="width:'+Math.min(100,Math.round(x.use*100))+'%"></i></span><em>'+(x.left>=0?'quedan '+x.left+' de '+x.lim:'te pasas '+(-x.left))+'</em></td><td class="nu" data-l="Proyección">'+(x.proj==null?'—':'≈ '+x.proj+' faltas')+'</td><td data-l="Estado">'+st+'</td></tr>'}).join('');
-const foot='<tr class="nx-tot"><td class="nm">Total</td><td class="nu">'+(tot.reg?Math.round((tot.reg-tot.eq)*100/tot.reg)+' %':'—')+'</td><td class="nu">'+tot.att+'</td><td class="nu">'+tot.F+'</td><td class="nu">'+tot.J+'</td><td class="nb"><em>'+(tot.left>=0?'quedan '+tot.left+' de '+tot.lim:'')+'</em></td><td></td><td></td></tr>';
++'<td class="nx-lim" data-l="Uso del límite"><span class="nx-bar"><i class="nx-'+x.S.k+'" style="width:'+Math.min(100,Math.round(x.use*100))+'%"></i></span><em>'+(x.left>=0?'quedan '+x.left+' de '+x.lim:'te pasas '+(-x.left))+'</em></td><td class="nu" data-l="Proyección">'+(x.proj==null?'—':'≈ '+x.proj+' faltas')+'</td><td data-l="Estado">'+st+'</td></tr>'}).join('');
+const foot='<tr class="nx-tot"><td class="nm">Total</td><td class="nu">'+(tot.reg?Math.round((tot.reg-tot.eq)*100/tot.reg)+' %':'—')+'</td><td class="nu">'+tot.att+'</td><td class="nu">'+tot.F+'</td><td class="nu">'+tot.J+'</td><td class="nx-lim"><em>'+(tot.left>=0?'quedan '+tot.left+' de '+tot.lim:'')+'</em></td><td></td><td></td></tr>';
 const pick=A.roster.length>1?'<label class="nx-noprint">Alumno <select onchange="try{localStorage.setItem(\'nx_att_me\',this.value)}catch(e){};renderCurrentView()">'+A.roster.map(x=>'<option value="'+escapeAttr(x.id)+'"'+(x.id===me?' selected':'')+'>'+E(x.name)+'</option>').join('')+'</select></label>':'';
 const h='<section class="nx-asist"><div class="nx-ah"><div><h3>Resumen del curso</h3><p>Curso 2026-27 · acumulado hasta hoy · '+(risk?risk+(risk===1?' módulo requiere atención':' módulos requieren atención'):'todos los módulos en orden')+'</p></div><div class="nx-noprint nx-tools">'+pick+'<button type="button" class="nx-sw'+(attPicJ?' on':'')+'" role="switch" aria-checked="'+attPicJ+'" onclick="attPicToggleJ()">Justificadas cuentan como falta</button><button type="button" onclick="nxAttCSV()">CSV</button><button type="button" onclick="nxAttPDF()">PDF</button></div></div>'
 +'<div class="pic-wrap"><table class="nx-at"><thead><tr><th>Asignatura</th><th class="nu">Asistencia</th><th class="nu">Asistidas</th><th class="nu">No asist.</th><th class="nu">Justif.</th><th>Uso del límite</th><th class="nu">Proyección</th><th>Estado</th></tr></thead><tbody>'+rows+'</tbody><tfoot>'+foot+'</tfoot></table></div>'
