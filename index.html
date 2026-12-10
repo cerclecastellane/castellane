@@ -3937,7 +3937,7 @@ function renderDayView(container){
         <div class="event-item${statusClass}${grp&&grp.total>1?' dv2-in-group':''}" data-start="${e.start}" data-end="${e.end}">
           <div class="event-time">${e.start} – ${e.end}</div>
           <div class="event-details">
-            <div class="event-title"><span class="subj-dot" style="background:${subjectColor(e.subject)}" aria-hidden="true"></span>${(window.mpLblH?mpLblH(e.subject):e.subject)} ${statusLabel} ${grpLabel}</div>
+            <div class="event-title"><span class="subj-dot" style="background:${subjectColor(e.subject)}" aria-hidden="true"></span>${(window.mpLink&&mpLink(e.subject))?`<a class="ev-title-link" href="${escapeAttr(mpLink(e.subject))}" target="_blank" rel="noopener noreferrer" title="Abrir el curso en Moodle (pestaña nueva)">${(window.mpLblH?mpLblH(e.subject):e.subject)}</a>`:(window.mpLblH?mpLblH(e.subject):e.subject)} ${statusLabel} ${grpLabel}</div>
             ${e.teacher ? `<div class="event-sub">${e.teacher}${e.room?' · '+e.room:''}</div>` : ''}
             ${progress}
             ${attQuickHTML(ymd(currentDate)+'|'+e.start)}
@@ -26903,6 +26903,9 @@ body.mp-open{overflow:hidden}
 .btn-moodle:hover,.btn-moodle:focus-visible{background:var(--ux-acc,#1f3d33);color:#fff}
 /* El acceso a Moodle se ve siempre (con ratón, Detalles sigue apareciendo al pasar por la clase) */
 @media(hover:hover){.event-item .event-actions:has(.btn-moodle){opacity:1}.event-item .btn-moodle{opacity:1}}
+.event-title .ev-title-link{color:inherit;text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
+.event-title .ev-title-link:hover,.event-title .ev-title-link:focus-visible{border-bottom-color:currentColor}
+.event-title .ev-title-link:focus-visible{outline:2px solid var(--ux-acc,#1f3d33);outline-offset:3px;border-radius:3px}
 </style>
 
 
