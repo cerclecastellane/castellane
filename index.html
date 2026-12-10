@@ -4063,6 +4063,7 @@ function renderWeekView(container){
             <span class="we-time">${e.start}</span>
             <span class="we-title">${(window.mpLblH?mpLblH(e.subject):e.subject)}${(hasNote(diaryKey(d,dow,SCHEDULE[dow].indexOf(e)))||hasNote(hourKey(d,dow,SCHEDULE[dow].indexOf(e))))?'<span class="note-dot" title="Tiene nota"></span>':''}</span>
             ${e.teacher?`<span class="we-sub">${e.teacher}</span>`:''}
+            ${(window.mpLink&&mpLink(e.subject))?`<a class="we-moodle" href="${escapeAttr(mpLink(e.subject))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" aria-label="Abrir ${escapeAttr(e.subject)} en Moodle (pestaña nueva)">Moodle <span aria-hidden="true">&#8599;</span></a>`:''}
           </div>`;
         }
       });
@@ -8370,7 +8371,7 @@ function renderAttView(container){
   h+=`<div class="att-tabs" role="tablist">`+slots.map(s=>`<button class="att-tab${s.start===attHour?' on':''}" role="tab" aria-selected="${s.start===attHour}" onclick="attSetHour('${s.start}')"><small>${s.n}.ª hora · ${s.start}</small><b>${escapeHtml(s.subject)}</b></button>`).join('')+`</div>`;
   const s=slots.find(x=>x.start===attHour), k=attKey(), m=A.marks[k]||{};
   h+=`<div class="att-sess"><div><h3>${escapeHtml(s.subject)}</h3><p>${s.start} – ${s.end}${s.teacher?' · '+escapeHtml(s.teacher):''}${s.room?' · '+escapeHtml(s.room):''}</p></div>
-    <div class="att-tools att-noprint"><button class="att-btn solid" onclick="attAll('P')">Todos presentes</button><button class="att-btn" onclick="attAll('')">Limpiar</button>
+    <div class="att-tools att-noprint"><button class="att-btn solid" onclick="attAll('P')" title="Marca presentes a quienes no tienen marca. Respeta las faltas, retrasos y justificaciones que ya pusiste.">Todos presentes</button><button class="att-btn" onclick="attAll('')">Limpiar</button>
     <button class="att-btn" onclick="attToggleChart()" aria-pressed="${attChart}">${attChart?'Ocultar gráfica':'Gráfica'}</button><button class="att-btn" onclick="attTogglePic()" aria-pressed="${attPic}">${attPic?'Ocultar PIC':'Control PIC'}</button><button class="att-btn" onclick="attToggleEdit()">Lista de alumnos</button>${attJTools()}<details class="att-export"><summary class="att-btn">Exportar</summary><div class="att-export-menu"><button type="button" class="att-btn" onclick="attCSV()">Exportar CSV</button><button type="button" class="att-btn" onclick="attExport('doc')">Word</button><button type="button" class="att-btn" onclick="attExport('pdf')">PDF</button><button type="button" class="att-btn" onclick="attJZip()" title="Descarga todos los justificantes guardados en este navegador">Justificantes (ZIP)</button></div></details></div></div>`;
   if(attEdit||!A.roster.length){
     h+=`<div class="att-roster"><p>Escribe un alumno por línea (apellidos, nombre). Se guarda en este navegador.</p>
@@ -8628,7 +8629,7 @@ function attColAll(start){
 function attDayAll(v){
   const _jp=attJPre();
   const A=loadAtt(), dk=ymd(currentDate);
-  attSlots().forEach(s=>{ const k=dk+'|'+s.start; A.marks[k]={}; if(v) A.roster.forEach(r=>A.marks[k][r.id]=attNorm(k,v)); });
+  attSlots().forEach(s=>{ const k=dk+'|'+s.start, cur=A.marks[k]||{}; A.marks[k]={}; if(v) A.roster.forEach(r=>{ const o=cur[r.id]; A.marks[k][r.id]=(v==='P'&&o&&o!=='P')?o:attNorm(k,v); }); });
   if(!attJPost(_jp)) return;
   saveAtt(); renderCurrentView();
 }
@@ -8642,8 +8643,8 @@ function attMark(id,v){
 }
 function attAll(v){
   const _jp=attJPre();
-  const A=loadAtt(), k=attKey(); A.marks[k]={};
-  if(v) A.roster.forEach(s=>A.marks[k][s.id]=attNorm(k,v));
+  const A=loadAtt(), k=attKey(), cur=A.marks[k]||{}; A.marks[k]={};
+  if(v) A.roster.forEach(s=>{ const o=cur[s.id]; A.marks[k][s.id]=(v==='P'&&o&&o!=='P')?o:attNorm(k,v); }); /* «Todos presentes» respeta F, R, C y J ya marcadas */
   if(!attJPost(_jp)) return;
   saveAtt(); renderCurrentView();
 }
@@ -26628,6 +26629,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
+ window.__APP_VER='v0.65 · Fase 46';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -26822,7 +26824,8 @@ function djqRender(){
   pan.innerHTML='<section class="mp-sec"><h3>Protección con contraseña</h3><p class="mp-hint">Estado: <b>'+(on?'activada':'sin activar')+'</b>. Cifra el diario y los datos personales de Pastoral.</p><button type="button" class="mp-b" id="mpPriv">'+(on?'Gestionar la protección':'Activar la protección')+'</button></section>'
    +'<section class="mp-sec"><h3>Sincronización</h3><p class="mp-hint">'+(si?('Estado: <b>'+(si.conectado?'conectada':'no conectada')+'</b>. Última sincronización: '+esc(ult)+'. Cambios pendientes: '+(si.pendientes||0)+'.'):'No está disponible en este navegador.')+'</p><button type="button" class="mp-b" id="mpSync">Abrir la sincronización</button></section>'
    +'<section class="mp-sec"><h3>Copia de seguridad</h3><p class="mp-hint">Última copia: '+esc(bk)+'. La copia es un archivo con todos tus datos <b>sin cifrar</b>: guárdalo en un sitio seguro.</p><div class="mp-btns"><button type="button" class="mp-b" id="mpBk">Descargar copia completa</button><button type="button" class="mp-b ghost" id="mpRs">Restaurar una copia…</button></div><input type="file" id="mpRsF" accept=".json,application/json" hidden></section>'
-   +'<section class="mp-sec"><h3>Borrar mis datos</h3><p class="mp-hint">Borra de este dispositivo todo lo que has guardado (diario, apuntes, tareas, perfil…). Tu usuario y la sesión no se tocan. No se puede deshacer.</p><button type="button" class="mp-b danger" id="mpDel">Borrar mis datos…</button></section>';
+   +'<section class="mp-sec"><h3>Borrar mis datos</h3><p class="mp-hint">Borra de este dispositivo todo lo que has guardado (diario, apuntes, tareas, perfil…). Tu usuario y la sesión no se tocan. No se puede deshacer.</p><button type="button" class="mp-b danger" id="mpDel">Borrar mis datos…</button></section>'
+   +'<section class="mp-sec"><h3>Versión de la aplicación</h3><p class="mp-hint">Estás usando la <b id="mpVer">'+esc(window.__APP_VER||'')+'</b>. Si no coincide con la última que te he enviado, cierra todas las pestañas y recarga con Ctrl+Mayús+R.</p></section>';
   $('mpPriv').onclick=function(){ try{ privOpen(); }catch(e){ say('La protección no está disponible aquí.'); } };
   $('mpSync').onclick=function(){ close(); try{ openSync(); }catch(e){} };
   $('mpBk').onclick=function(){ try{ fullBackup(); }catch(e){ say('No se ha podido crear la copia.'); } setTimeout(drawDatos,1500); };
@@ -26907,6 +26910,9 @@ body.mp-open{overflow:hidden}
 .event-title .ev-title-link{color:inherit;text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
 .event-title .ev-title-link:hover,.event-title .ev-title-link:focus-visible{border-bottom-color:currentColor}
 .event-title .ev-title-link:focus-visible{outline:2px solid var(--ux-acc,#1f3d33);outline-offset:3px;border-radius:3px}
+.week-event .we-moodle{display:inline-block;margin-top:4px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ux-acc,#1f3d33);border-bottom:1px solid transparent}
+.week-event .we-moodle:hover,.week-event .we-moodle:focus-visible{border-bottom-color:currentColor}
+.week-event .we-moodle:focus-visible{outline:2px solid var(--ux-acc,#1f3d33);outline-offset:2px;border-radius:3px}
 </style>
 
 
