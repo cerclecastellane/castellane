@@ -285,7 +285,7 @@ async function init(){
   if(!configured)return;
   sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   var s=await sb.auth.getSession();user=s.data.session?s.data.session.user:null;
-  sb.auth.onAuthStateChange(function(ev,ses){user=ses?ses.user:null;ui()});
+  sb.auth.onAuthStateChange(function(ev,ses){user=ses?ses.user:null;if(user){try{sb.rpc('vincular_cuenta').then(function(){},function(){})}catch(e){}}ui()});
   if(user)await pull(true);
   ui();
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&user)pull(false)});
@@ -369,7 +369,7 @@ window.__dawSync={
     try{if(sb)sb.auth.stopAutoRefresh()}catch(e){}
     try{for(var i=LS.length-1;i>=0;i--){var k=LS.key(i);if(/^sb-.+-auth-token/.test(k))rr.call(LS,k)}}catch(e){}
     user=null;state.msg='';state.info='';state.last=null;
-    try{if(configured){sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});sb.auth.onAuthStateChange(function(ev,ses){user=ses?ses.user:null;ui()})}}catch(e){}
+    try{if(configured){sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});sb.auth.onAuthStateChange(function(ev,ses){user=ses?ses.user:null;if(user){try{sb.rpc('vincular_cuenta').then(function(){},function(){})}catch(e){}}ui()})}}catch(e){}
     ui();
   },
   restore:async function(t){try{if(!sb||!t||!t.a||!t.r)return false;var r=await sb.auth.setSession({access_token:t.a,refresh_token:t.r});if(r.error||!r.data||!r.data.session)return false;user=r.data.session.user;return true}catch(e){return false}}
@@ -9947,6 +9947,11 @@ async function renderAdminView(c){
     <div id="admRed" aria-live="polite"></div>
     <div id="admDev" aria-live="polite"></div>
   `)}
+    ${admFold('ctas','Cuentas protegidas',`
+    <div class="adx-card"><h3>Cuentas protegidas</h3><p class="mut" style="margin:0 0 10px">Muestra cuántas cuentas ya están vinculadas con un correo y una contraseña de Supabase. Cuando estén todas, se podrá desactivar el acceso local con seguridad. Si alguien usa un nombre que no es un correo, pulsa «Vincular» e indica el correo con el que creó su cuenta segura.</p>
+      <div class="adx-tools"><button class="adx-btn g" onclick="admCtaRender()">Actualizar</button></div></div>
+    <div id="admCta" aria-live="polite"></div>
+  `)}
     ${admFold('reg','Registro de accesos y cambios',`
     <div class="adx-tools">${[['all','Todos'],['ok','Correctos'],['ko','Fallidos']].map(x=>`<button class="adx-chip adx-lf${x[0]==='all'?' on':''}" data-k="${x[0]}" onclick="admLogF('${x[0]}')">${x[1]}</button>`).join('')}<span class="adx-sp" style="flex:1"></span>
       <button class="adx-btn g" onclick="admCsv()">Exportar CSV</button><button class="adx-btn d" onclick="admClearLog()">Vaciar registro</button></div>
@@ -10111,7 +10116,7 @@ window.addEventListener('pageshow',function(e){ if(e.persisted) dispBeat(); });
 
 function dispCopySql(){ navigator.clipboard.writeText(NUBE_SQL_DISP).then(function(){admSay('SQL de dispositivos copiado. Pégalo en el SQL Editor de Supabase y pulsa Run.')},function(){admSay('No se pudo copiar el SQL.')}); }
 let admDevF='on', admDevT=0, admDevSeq=0;
-function admDevTimer(t){ clearInterval(admDevT); admDevT=0; if(t==='seguridad') admDevT=setInterval(admDevRender,20000); admDevRender(); }
+function admDevTimer(t){ clearInterval(admDevT); admDevT=0; if(t==='seguridad') admDevT=setInterval(admDevRender,20000); admDevRender(); admCtaRender(); }
 function admAgo(s){ s=Math.max(0,s|0); if(s<10) return 'ahora mismo'; if(s<60) return 'hace '+s+' s'; if(s<3600) return 'hace '+Math.floor(s/60)+' min'; if(s<86400) return 'hace '+Math.floor(s/3600)+' h'; return 'hace '+Math.floor(s/86400)+' d'; }
 function admDevIcon(t){
   const a='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -10173,6 +10178,22 @@ async function admDevRender(cached){
   const on=admDevRows.filter(x=>x.st!=='off').length;
   kmsg(String(on),admDevRows.length+' registrados');
   if(box) admDevDraw(box);
+}
+async function admCtaRender(){
+  const box=document.getElementById('admCta'); if(!box) return;
+  const C=nubeCfg(); if(!C||!C.user){ box.innerHTML='<div class="adx-card"><p class="mut" style="margin:0">Inicia sesión en Sincronización con tu correo de administrador para ver el estado de las cuentas.</p></div>'; return; }
+  const r=await C.sb.rpc('cuentas_estado');
+  if(r.error){ box.innerHTML='<div class="adx-card"><p class="warn">No se pudo leer: '+escapeHtml(r.error.message)+'.</p></div>'; return; }
+  const rows=r.data||[], ok=rows.filter(x=>x.vinculada).length;
+  box.innerHTML='<div class="adx-card"><h3>'+ok+' de '+rows.length+' protegidas</h3>'+rows.map(x=>'<div class="adx-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid rgba(0,0,0,.07)"><span>'+escapeHtml(x.usuario)+' <small class="mut">('+escapeHtml(x.rol||'')+')</small></span>'+(x.vinculada?'<b>protegida</b>':'<span>sin vincular <button class="adx-btn g" data-u="'+escapeHtml(x.usuario)+'" onclick="admCtaLink(this.dataset.u)">Vincular</button></span>')+'</div>').join('')+'</div>';
+}
+async function admCtaLink(u){
+  const C=nubeCfg(); if(!C||!C.user) return;
+  const em=prompt('Correo con el que '+u+' creó su cuenta segura:'); if(!em) return;
+  if(!confirm('¿Vincular la cuenta «'+u+'» con '+em.trim()+'? Solo hazlo si es la misma persona.')) return;
+  const r=await C.sb.rpc('vincular_manual',{p_usuario:u,p_email:em.trim()});
+  if(r.error||!r.data||!r.data.ok){ admSay('No se pudo vincular: '+(r.error?r.error.message:(r.data&&r.data.motivo)||'error')); return; }
+  admAudit('Cuenta '+u+' vinculada con su correo de Auth.'); admSay('Cuenta vinculada.'); admCtaRender();
 }
 async function admDevKick(id){
   const C=nubeCfg(); if(!C||!C.user) return;
@@ -26629,7 +26650,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.70 · Fase 51';
+ window.__APP_VER='v0.71 · Fase 52';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -26821,11 +26842,14 @@ function djqRender(){
   var ult=si&&si.ultima?new Date(si.ultima).toLocaleString((window.__mpLoc||'es-ES'),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'nunca';
   var lastBk=0; try{ lastBk=+localStorage.getItem('daw_ultima_copia')||0; }catch(e){}
   var bk=lastBk?new Date(lastBk).toLocaleDateString((window.__mpLoc||'es-ES'),{day:'numeric',month:'long',year:'numeric'}):'ninguna todavía';
-  pan.innerHTML='<section class="mp-sec"><h3>Protección con contraseña</h3><p class="mp-hint">Estado: <b>'+(on?'activada':'sin activar')+'</b>. Cifra el diario y los datos personales de Pastoral.</p><button type="button" class="mp-b" id="mpPriv">'+(on?'Gestionar la protección':'Activar la protección')+'</button></section>'
+  var cu=null; try{ cu=window.syncCloud&&window.syncCloud(); }catch(e){}
+  var segura=!!(cu&&cu.user), avisoSeg=segura?'':'<section class="mp-sec" id="mpSegura"><h3>'+T('Protege tu cuenta','Protegeix el teu compte')+'</h3><p class="mp-hint">'+T('Ahora entras con el acceso local de este navegador. Puedes protegerla con un correo y una contraseña: no pierdes ningún dato y podrás entrar desde cualquier dispositivo.','Ara entres amb l\'accés local d\'aquest navegador. Pots protegir-lo amb un correu i una contrasenya: no perds cap dada i podràs entrar des de qualsevol dispositiu.')+'</p><button type="button" class="mp-b" id="mpSeg">'+T('Proteger mi cuenta','Protegir el meu compte')+'</button></section>';
+  pan.innerHTML=avisoSeg+'<section class="mp-sec"><h3>Protección con contraseña</h3><p class="mp-hint">Estado: <b>'+(on?'activada':'sin activar')+'</b>. Cifra el diario y los datos personales de Pastoral.</p><button type="button" class="mp-b" id="mpPriv">'+(on?'Gestionar la protección':'Activar la protección')+'</button></section>'
    +'<section class="mp-sec"><h3>Sincronización</h3><p class="mp-hint">'+(si?('Estado: <b>'+(si.conectado?'conectada':'no conectada')+'</b>. Última sincronización: '+esc(ult)+'. Cambios pendientes: '+(si.pendientes||0)+'.'):'No está disponible en este navegador.')+'</p><button type="button" class="mp-b" id="mpSync">Abrir la sincronización</button></section>'
    +'<section class="mp-sec"><h3>Copia de seguridad</h3><p class="mp-hint">Última copia: '+esc(bk)+'. La copia es un archivo con todos tus datos <b>sin cifrar</b>: guárdalo en un sitio seguro.</p><div class="mp-btns"><button type="button" class="mp-b" id="mpBk">Descargar copia completa</button><button type="button" class="mp-b ghost" id="mpRs">Restaurar una copia…</button></div><input type="file" id="mpRsF" accept=".json,application/json" hidden></section>'
    +'<section class="mp-sec"><h3>Borrar mis datos</h3><p class="mp-hint">Borra de este dispositivo todo lo que has guardado (diario, apuntes, tareas, perfil…). Tu usuario y la sesión no se tocan. No se puede deshacer.</p><button type="button" class="mp-b danger" id="mpDel">Borrar mis datos…</button></section>'
    +'<section class="mp-sec"><h3>Versión de la aplicación</h3><p class="mp-hint">Estás usando la <b id="mpVer">'+esc(window.__APP_VER||'')+'</b>. Si no coincide con la última que te he enviado, cierra todas las pestañas y recarga con Ctrl+Mayús+R.</p></section>';
+  if($('mpSeg')) $('mpSeg').onclick=function(){ close(); try{ openSync(); }catch(e){} };
   $('mpPriv').onclick=function(){ try{ privOpen(); }catch(e){ say('La protección no está disponible aquí.'); } };
   $('mpSync').onclick=function(){ close(); try{ openSync(); }catch(e){} };
   $('mpBk').onclick=function(){ try{ fullBackup(); }catch(e){ say('No se ha podido crear la copia.'); } setTimeout(drawDatos,1500); };
@@ -26857,7 +26881,16 @@ function djqRender(){
  setTimeout(inject,400); window.addEventListener('load',function(){ setTimeout(inject,200); });
  window.mpCapture=capture; window.mpProfile=prof; window.mpRatio=ratio; window.mpFix=fixColor;
 })();
+ /* Aviso discreto, como mucho una vez por semana, para quien aún entra solo con el acceso local */
+ setTimeout(function(){ try{
+  var cu=window.syncCloud&&window.syncCloud(); if(!cu||!cu.ok||cu.user) return;
+  if(!localStorage.getItem('daw_horario_sesion')) return;
+  var ls=+localStorage.getItem('daw_aviso_segura')||0; if(Date.now()-ls<6048e5) return;
+  localStorage.setItem('daw_aviso_segura',String(Date.now()));
+  toast(T('Puedes proteger tu cuenta con un correo y una contraseña: Mi perfil, Datos y privacidad.','Pots protegir el teu compte amb un correu i una contrasenya: El meu perfil, Dades i privacitat.'));
+ }catch(e){} },9000);
 </script>
+
 <style id="fase22-perfil-css">
 #aaProf button{min-height:40px}
 body.mp-open{overflow:hidden}
