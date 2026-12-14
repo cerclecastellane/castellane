@@ -5068,10 +5068,10 @@ function renderDiaryView(container){
       <label class="dj-f"><span class="dj-sr">Agrupar notas</span><select id="djGroup" onchange="djSetGroup(this.value)"><option value="day"${djUI.group==='day'?' selected':''}>Agrupar por día</option><option value="subject"${djUI.group==='subject'?' selected':''}>Agrupar por asignatura</option></select></label>
     </div>
     <div class="dj-status"><span id="djCount" aria-live="polite"></span><button type="button" class="dj-link" id="djReset" onclick="djReset()" hidden>Restablecer filtros</button></div>
-    <div id="djuBanner"></div><div id="djcBanner"></div><div id="djcPanel"></div><div id="djuPanel"></div><div id="djQBox"></div><div id="djNewBox"></div>
+    <div id="djShared" class="dj-shared"></div><div id="djuBanner"></div><div id="djcBanner"></div><div id="djcPanel"></div><div id="djuPanel"></div><div id="djQBox"></div><div id="djNewBox"></div>
     <div id="djList"></div>
   </div>`;
-  djRenderNew(); djRenderList();
+  djRenderNew(); djRenderList(); djSharedInit();
 }
 function goToDiaryDay(s){
   const d = parseYMD(s); if(!d) return;
@@ -9952,6 +9952,11 @@ async function renderAdminView(c){
       <div class="adx-tools"><button class="adx-btn g" onclick="admCtaRender()">Actualizar</button></div></div>
     <div id="admCta" aria-live="polite"></div>
   `)}
+    ${admFold('share','Compartir mi diario de clase',`
+    <div class="adx-card"><h3>Compartir mi diario de clase</h3><p class="mut" style="margin:0 0 10px">Marca las cuentas que pueden leer tu diario, siempre en solo lectura. Solo se comparten las notas de clase: las notas del día y las pausas nunca salen de tu cuenta. Puedes quitar el permiso cuando quieras y el efecto es inmediato. Para que se pueda compartir, el diario no debe estar protegido con contraseña.</p>
+      <div class="adx-tools"><button class="adx-btn g" onclick="admShareRender()">Actualizar</button></div></div>
+    <div id="admShare" aria-live="polite"></div>
+  `)}
     ${admFold('reg','Registro de accesos y cambios',`
     <div class="adx-tools">${[['all','Todos'],['ok','Correctos'],['ko','Fallidos']].map(x=>`<button class="adx-chip adx-lf${x[0]==='all'?' on':''}" data-k="${x[0]}" onclick="admLogF('${x[0]}')">${x[1]}</button>`).join('')}<span class="adx-sp" style="flex:1"></span>
       <button class="adx-btn g" onclick="admCsv()">Exportar CSV</button><button class="adx-btn d" onclick="admClearLog()">Vaciar registro</button></div>
@@ -10116,7 +10121,7 @@ window.addEventListener('pageshow',function(e){ if(e.persisted) dispBeat(); });
 
 function dispCopySql(){ navigator.clipboard.writeText(NUBE_SQL_DISP).then(function(){admSay('SQL de dispositivos copiado. Pégalo en el SQL Editor de Supabase y pulsa Run.')},function(){admSay('No se pudo copiar el SQL.')}); }
 let admDevF='on', admDevT=0, admDevSeq=0;
-function admDevTimer(t){ clearInterval(admDevT); admDevT=0; if(t==='seguridad') admDevT=setInterval(admDevRender,20000); admDevRender(); admCtaRender(); }
+function admDevTimer(t){ clearInterval(admDevT); admDevT=0; if(t==='seguridad') admDevT=setInterval(admDevRender,20000); admDevRender(); admCtaRender(); admShareRender(); }
 function admAgo(s){ s=Math.max(0,s|0); if(s<10) return 'ahora mismo'; if(s<60) return 'hace '+s+' s'; if(s<3600) return 'hace '+Math.floor(s/60)+' min'; if(s<86400) return 'hace '+Math.floor(s/3600)+' h'; return 'hace '+Math.floor(s/86400)+' d'; }
 function admDevIcon(t){
   const a='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -10194,6 +10199,67 @@ async function admCtaLink(u){
   const r=await C.sb.rpc('vincular_manual',{p_usuario:u,p_email:em.trim()});
   if(r.error||!r.data||!r.data.ok){ admSay('No se pudo vincular: '+(r.error?r.error.message:(r.data&&r.data.motivo)||'error')); return; }
   admAudit('Cuenta '+u+' vinculada con su correo de Auth.'); admSay('Cuenta vinculada.'); admCtaRender();
+}
+
+/* ===== DIARIO COMPARTIDO (solo lectura, con permiso del propietario) ===== */
+async function djSharedInit(){
+  const box=document.getElementById('djShared'); if(!box) return;
+  const C=nubeCfg(); if(!C||!C.user) return;
+  let r; try{ r=await C.sb.rpc('diario_compartido_listar'); }catch(e){ return; }
+  if(!r||r.error||!r.data||!r.data.length) return;
+  const b2=document.getElementById('djShared'); if(!b2) return;
+  b2.innerHTML=r.data.map(o=>'<button type="button" class="dj-ghost dj-sh-btn" data-o="'+escapeAttr(o.owner)+'" data-n="'+escapeAttr(o.nombre)+'" onclick="djSharedOpen(this.dataset.o,this.dataset.n)">Ver el diario de '+escapeHtml(o.nombre)+' (solo lectura)</button>').join('');
+}
+let djShNotes=[], djShUI={q:'',subj:''};
+async function djSharedOpen(owner,nombre){
+  const C=nubeCfg(); if(!C||!C.user) return;
+  let r; try{ r=await C.sb.rpc('diario_compartido_leer',{p_owner:owner}); }catch(e){ toast('No se pudo abrir el diario compartido.',{error:true}); return; }
+  const d=r&&r.data;
+  if(!r||r.error||!d||!d.ok){
+    const m=d&&d.motivo;
+    toast(m==='sin_permiso'?'Ya no tienes permiso para ver este diario.':m==='cifrado'?'El diario está protegido con contraseña y ahora no se puede compartir.':'No se pudo abrir el diario compartido.',{error:true});
+    return;
+  }
+  djShNotes=(d.notas||[]).map(n=>{ const m=parseDiaryKey(String(n.k)); return {k:String(n.k),date:m.date,subject:m.subject,start:m.start,text:String(n.text||'')}; });
+  djShUI={q:'',subj:''};
+  let ov=document.getElementById('djShOv'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='djShOv'; ov.className='dj-sh-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label','Diario de '+nombre+', solo lectura');
+  const subs=[...new Set(djShNotes.map(n=>n.subject))].sort((a,b)=>a.localeCompare(b,'es'));
+  ov.innerHTML='<div class="dj-sh-card"><div class="dj-sh-head"><div><h2>Diario de '+escapeHtml(nombre)+'</h2><p>Solo lectura. Lo ves porque '+escapeHtml(nombre)+' te ha dado permiso, y puede quitártelo cuando quiera.</p></div><button type="button" class="dj-ghost" id="djShX">Cerrar</button></div>'
+    +'<div class="dj-sh-tools"><input type="search" id="djShQ" placeholder="Buscar en el diario…" autocomplete="off" aria-label="Buscar en el diario"><select id="djShS" aria-label="Asignatura"><option value="">Todas las asignaturas</option>'+subs.map(s=>'<option value="'+escapeAttr(s)+'">'+escapeHtml(s)+'</option>').join('')+'</select></div>'
+    +'<div class="dj-sh-count" id="djShC" aria-live="polite"></div><div class="dj-sh-list" id="djShL"></div></div>';
+  document.body.appendChild(ov);
+  const close=()=>{ ov.remove(); djShNotes=[]; document.removeEventListener('keydown',esc); };
+  const esc=e=>{ if(e.key==='Escape') close(); };
+  document.addEventListener('keydown',esc);
+  document.getElementById('djShX').onclick=close;
+  ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
+  document.getElementById('djShQ').oninput=function(){ djShUI.q=this.value; djShDraw(); };
+  document.getElementById('djShS').onchange=function(){ djShUI.subj=this.value; djShDraw(); };
+  djShDraw(); document.getElementById('djShX').focus();
+}
+function djShDraw(){
+  const L=document.getElementById('djShL'), Cn=document.getElementById('djShC'); if(!L) return;
+  const q=djShUI.q.trim().toLowerCase();
+  const rows=djShNotes.filter(n=>(!djShUI.subj||n.subject===djShUI.subj)&&(!q||n.text.toLowerCase().includes(q)||n.subject.toLowerCase().includes(q)));
+  Cn.textContent=rows.length+(rows.length===1?' nota':' notas');
+  L.innerHTML=rows.slice(0,300).map(n=>{ const d=parseYMD(n.date); return '<article class="dj-sh-note"><header><b>'+escapeHtml(d?formatDate(d):n.date)+'</b><span>'+escapeHtml(n.subject)+(n.start&&n.start!=='00:00'?' · '+escapeHtml(n.start):'')+'</span></header><div class="dj-sh-text">'+escapeHtml(n.text)+'</div></article>'; }).join('')+(rows.length>300?'<p class="dj-sh-more">Se muestran las 300 notas más recientes. Usa el buscador para ver otras.</p>':'');
+}
+async function admShareRender(){
+  const box=document.getElementById('admShare'); if(!box) return;
+  const C=nubeCfg(); if(!C||!C.user){ box.innerHTML='<div class="adx-card"><p class="mut" style="margin:0">Inicia sesión en Sincronización con tu correo de administrador para gestionar quién ve tu diario.</p></div>'; return; }
+  const r=await C.sb.rpc('diario_permisos_listar');
+  if(r.error){ box.innerHTML='<div class="adx-card"><p class="warn">No se pudo leer: '+escapeHtml(r.error.message)+'.</p></div>'; return; }
+  const rows=r.data||[];
+  box.innerHTML='<div class="adx-card"><h3>'+rows.filter(x=>x.permitido).length+' de '+rows.length+' cuentas pueden verlo</h3>'+(rows.length?rows.map(x=>'<label class="adx-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(0,0,0,.07);cursor:pointer"><span>'+escapeHtml(x.usuario)+(x.vinculada?'':' <small class="mut">(aún sin cuenta protegida: lo verá cuando la tenga)</small>')+'</span><input type="checkbox" data-u="'+escapeAttr(x.usuario)+'"'+(x.permitido?' checked':'')+' onchange="admShareSet(this.dataset.u,this.checked,this)" aria-label="Permitir a '+escapeAttr(x.usuario)+' ver mi diario"></label>').join(''):'<p class="mut" style="margin:0">No hay otras cuentas.</p>')+'</div>';
+}
+async function admShareSet(u,on,el){
+  const C=nubeCfg(); if(!C||!C.user) return;
+  if(el) el.disabled=true;
+  const r=await C.sb.rpc('diario_permiso_fijar',{p_usuario:u,p_on:!!on});
+  if(r.error||r.data!==true){ admSay('No se pudo cambiar el permiso.'); }
+  else { admAudit((on?'Diario compartido con ':'Diario dejado de compartir con ')+u+'.'); admSay(on?'Permiso concedido a '+u+'.':'Permiso retirado a '+u+'.'); }
+  admShareRender();
 }
 async function admDevKick(id){
   const C=nubeCfg(); if(!C||!C.user) return;
@@ -26650,7 +26716,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.71 · Fase 52';
+ window.__APP_VER='v0.72 · Fase 53';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -26946,6 +27012,16 @@ body.mp-open{overflow:hidden}
 .week-event .we-moodle{display:inline-block;margin-top:4px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ux-acc,#1f3d33);border-bottom:1px solid transparent}
 .week-event .we-moodle:hover,.week-event .we-moodle:focus-visible{border-bottom-color:currentColor}
 .week-event .we-moodle:focus-visible{outline:2px solid var(--ux-acc,#1f3d33);outline-offset:2px;border-radius:3px}
+.dj-shared{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.dj-shared:empty{display:none}
+.dj-sh-ov{position:fixed;inset:0;z-index:9500;background:rgba(31,45,40,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px}
+.dj-sh-card{width:min(760px,100%);max-height:92dvh;display:flex;flex-direction:column;background:#fbf9f5;border:1px solid rgba(179,155,110,.45);border-radius:14px;box-shadow:0 30px 60px -30px rgba(31,61,51,.5);padding:20px 22px;overflow:hidden}
+.dj-sh-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.dj-sh-head h2{margin:0 0 4px;font-size:1.25rem;color:#1f3d33}.dj-sh-head p{margin:0;font-size:.85rem;line-height:1.6;color:#5b6a63}
+.dj-sh-tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}.dj-sh-tools input,.dj-sh-tools select{flex:1 1 200px;padding:10px 12px;border:1px solid #d9d2bf;border-radius:6px;background:#fff;font:inherit;font-size:.9rem}
+.dj-sh-count{font-size:.78rem;color:#5b6a63;margin:4px 0 8px}
+.dj-sh-list{overflow:auto;padding-right:4px}.dj-sh-note{padding:12px 0;border-top:1px solid rgba(0,0,0,.08)}
+.dj-sh-note header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;margin-bottom:6px;font-size:.82rem;color:#1f3d33}.dj-sh-note header span{color:#6a5a3a;letter-spacing:.04em}
+.dj-sh-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem;line-height:1.75;color:#24312b}.dj-sh-more{font-size:.8rem;color:#5b6a63}
+@media(max-width:600px){.dj-sh-card{padding:16px 14px;max-height:96dvh}.dj-sh-head{flex-direction:column}}
 </style>
 
 
