@@ -12363,6 +12363,7 @@ function exDomHTML(){
     arr.sort(function(a,b){return a._due-b._due});
     var avg=Math.round(arr.reduce(function(t,o){return t+o.p},0)/arr.length);
     h+='<h4 class="st-ex-h">'+esc(c)+'</h4><div class="st-goal-b" role="img" aria-label="Dominio medio de '+esc(c)+': '+avg+'%"><i style="width:'+avg+'%"></i></div>';
+    h+=exCardsBtn(c);
     arr.forEach(function(o){
       var st=o.p>=80?'Dominado':o.p>=50?'En progreso':'Por reforzar', due=o._due<=now;
       h+='<p class="st-ex-d"><b>'+esc(o.ti)+'</b>: '+st+', '+o.p+'%. '+(due?'<span class="st-ex-due">Toca repasarlo ya.</span>':'Repásalo hacia el '+exFecha(o._due)+'.')+'</p>';
@@ -12370,6 +12371,23 @@ function exDomHTML(){
   });
   return h;
 }
+function exCardsInfo(c){
+  var all=[]; try{all=JSON.parse(localStorage.getItem('daw_study_cards')||'[]')}catch(e){}
+  if(!Array.isArray(all)) all=[];
+  var mine=all.filter(function(x){return x&&x.course===c&&x.question}), due=mine.filter(function(x){return !x.due||x.due<=Date.now()}).length;
+  return {n:mine.length,due:due};
+}
+function exCardsBtn(c){
+  if(!w.DawStudy||typeof w.setView!=='function') return '';
+  var i=exCardsInfo(c), v=i.due?'reviews':'flashcards', t=i.due?('Repasar '+i.due+(i.due===1?' tarjeta pendiente':' tarjetas pendientes')):(i.n?'Ver mis '+i.n+(i.n===1?' tarjeta':' tarjetas'):'Crear tarjetas desde tus apuntes');
+  return '<p class="st-ex-d"><button type="button" class="st-lnk" data-c="'+esc(c)+'" data-v="'+v+'" onclick="stExGo(this)">'+t+'</button></p>';
+}
+w.stExGo=function(b){
+  var c=b.getAttribute('data-c'), v=b.getAttribute('data-v');
+  try{stExStop();exStopTalk()}catch(e){}
+  try{w.DawStudy.filtrar(c)}catch(e){}
+  try{w.setView(v)}catch(e){}
+};
 function exDomPaint(){var b=el('stExDom'); if(b) b.innerHTML=exDomHTML()}
 
 /* ───── Fase 2: corrección con la IA del navegador (Gemini Nano), gratis y en el dispositivo ───── */
@@ -26951,7 +26969,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.79 · Fase 60';
+ window.__APP_VER='v0.80 · Fase 61';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
