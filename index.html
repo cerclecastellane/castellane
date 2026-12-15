@@ -11901,6 +11901,7 @@ function loadD(){
   d.tasks=Array.isArray(d.tasks)?d.tasks.filter(function(t){return t&&typeof t.t==='string'&&t.id}).slice(0,200):[];
   d.active=d.active||null;
   d.days=(d.days&&typeof d.days==='object'&&!Array.isArray(d.days))?d.days:{};
+  d.dom=(d.dom&&typeof d.dom==='object'&&!Array.isArray(d.dom))?d.dom:{};
   return d;
 }
 function saveD(){try{localStorage.setItem(DK,JSON.stringify(D))}catch(e){say('No se ha podido guardar en este navegador')}}
@@ -12296,6 +12297,7 @@ function exHTML(){
   if(SR) h+='<p class="st-note">El dictado lo procesa el servicio de voz de tu navegador.</p>';
   h+='<div id="stExR" role="status" aria-live="polite">'+EX.res+'</div>';
   h+='<div id="stExV" class="st-ex-ai"></div><div id="stExAI" class="st-ex-ai"></div>';
+  h+='<details class="st-ex-dom"><summary>Mi dominio por asignatura</summary><div id="stExDom">'+exDomHTML()+'</div></details>';
   setTimeout(exVPaint,0);
   setTimeout(exAIInit,0);
   return h;
@@ -12330,11 +12332,45 @@ w.stExCheck=function(){
   var a=exAnalyze(txt,EX.course,EX.note), h=exResHTML(a,words);
   var key=ymd()+'|'+EX.course+'|'+EX.note+'|'+exNorm(txt).length;
   if(a.ideas&&EX.regKey!==key){
-    EX.regKey=key; var k=ymd(), d=D.days[k]||{m:0,n:0}; d.x=(d.x||0)+1; d.c=(d.c||0)+a.ok.length; D.days[k]=d; saveD(); paintStats();
+    EX.regKey=key; var k=ymd(), d=D.days[k]||{m:0,n:0}; d.x=(d.x||0)+1; d.c=(d.c||0)+a.ok.length; D.days[k]=d; exRecord(a); saveD(); paintStats(); exDomPaint();
     h+='<p class="st-note">Guardado en tu constancia.</p>';
   }
   EX.res=h; EX.say=exSayText(a); AIX.out=''; if(box) box.innerHTML=h; exAIPaint(); exVPaint();
 };
+
+/* ───── Fase 59: mapa de dominio por asignatura (se guarda en daw_estudio.dom, compatible con lo anterior) ───── */
+function exRecord(a){
+  var c=EX.course, nk=EX.note?String(EX.note):'*';
+  if(!D.dom[c]){ if(Object.keys(D.dom).length>=60) return; D.dom[c]={}; }
+  var m=D.dom[c]; if(!m[nk]&&Object.keys(m).length>=80) return;
+  var o=m[nk]||{n:0,s:[]};
+  o.ti=nk==='*'?'Toda la asignatura':a.title; o.p=Math.round(a.ok.length/a.ideas*100); o.t=Date.now(); o.n=(o.n||0)+1;
+  o.s=(o.s||[]).concat([o.p]).slice(-5); o.mi=a.miss.length; o.ha=a.half.length;
+  m[nk]=o;
+}
+function exGap(o){
+  var hi=o.p>=80, two=hi&&o.s&&o.s.length>1&&o.s[o.s.length-2]>=80;
+  return (o.p<50?1:o.p<80?3:(two?14:7))*86400000;
+}
+function exFecha(t){var d=new Date(t);return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)}
+function exDomHTML(){
+  var cs=Object.keys(D.dom||{}).filter(function(c){return Object.keys(D.dom[c]).length}).sort();
+  if(!cs.length) return '<p class="st-note">Aquí verás qué temas llevas bien y cuándo conviene repasarlos. Empieza explicando uno y pulsando Comprobar.</p>';
+  var now=Date.now(), h='';
+  cs.forEach(function(c){
+    var arr=Object.keys(D.dom[c]).map(function(k){return D.dom[c][k]});
+    arr.forEach(function(o){o._due=o.t+exGap(o)});
+    arr.sort(function(a,b){return a._due-b._due});
+    var avg=Math.round(arr.reduce(function(t,o){return t+o.p},0)/arr.length);
+    h+='<h4 class="st-ex-h">'+esc(c)+'</h4><div class="st-goal-b" role="img" aria-label="Dominio medio de '+esc(c)+': '+avg+'%"><i style="width:'+avg+'%"></i></div>';
+    arr.forEach(function(o){
+      var st=o.p>=80?'Dominado':o.p>=50?'En progreso':'Por reforzar', due=o._due<=now;
+      h+='<p class="st-ex-d"><b>'+esc(o.ti)+'</b>: '+st+', '+o.p+'%. '+(due?'<span class="st-ex-due">Toca repasarlo ya.</span>':'Repásalo hacia el '+exFecha(o._due)+'.')+'</p>';
+    });
+  });
+  return h;
+}
+function exDomPaint(){var b=el('stExDom'); if(b) b.innerHTML=exDomHTML()}
 
 /* ───── Fase 2: corrección con la IA del navegador (Gemini Nano), gratis y en el dispositivo ───── */
 var AIX={state:'',sess:null,busy:false,pct:0,out:''};
@@ -26915,7 +26951,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.77 · Fase 58';
+ window.__APP_VER='v0.79 · Fase 60';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -27066,7 +27102,7 @@ function djqRender(){
    +'<section class="mp-sec"><h3>Color de acento</h3><p class="mp-hint">Cambia botones, cabeceras y marcas.</p><div class="mp-sws" role="group" aria-label="Color de acento">'+sw+'<button type="button" class="mp-sw mp-cust" data-acc="custom" aria-pressed="'+(cur==='custom')+'" aria-label="Color propio" style="background:'+(cur==='custom'?esc(P.customHex):'#ffffff')+'"><span aria-hidden="true">+</span></button></div>'
    +'<label class="mp-l" for="mpCol">Otro color<input id="mpCol" type="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(raw)?raw:'#1f3d33')+'"></label>'
    +'<p class="mp-contrast" id="mpCon" aria-live="polite"></p></section>'
-   +'<section class="mp-sec"><p class="mp-hint">Más ajustes de accesibilidad (alto contraste, botones grandes, animaciones…).</p><button type="button" class="mp-b" id="mpMore">Abrir ajustes de accesibilidad</button></section>';
+   +'<section class="mp-sec"><p class="mp-hint">Más ajustes de accesibilidad (alto contraste, botones grandes, animaciones…).</p><button type="button" class="mp-b" id="mpMore">Abrir ajustes de accesibilidad</button></section>'+(window.__secHTML?window.__secHTML():'');
   function note(hx,adj){ var rr=ratio(hx); $('mpCon').innerHTML='Contraste del texto blanco sobre este color: <b>'+fmtR(rr)+' a 1</b> ('+ratioWord(rr)+'; el mínimo recomendado es 4,5 a 1).'+(adj?' Hemos oscurecido tu color para que el texto se lea bien.':''); }
   note(chex,cur==='custom'&&P.customRaw&&P.customRaw.toLowerCase()!==String(P.customHex).toLowerCase());
   pan.querySelectorAll('[data-mode]').forEach(function(b){ b.onclick=function(){ UX().setMode&&UX().setMode(b.dataset.mode); drawApar(); }; });
@@ -30068,10 +30104,66 @@ html body #loginScreen .lx-sello .lx-priv .lg-link{padding:0 0 1px!important;bor
 #stP-explain .st-ex-ai{margin-top:14px}
 #stP-explain .st-ex-aio{margin-top:10px;padding:10px 12px;border-left:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.07);border-radius:0 10px 10px 0;font-size:.92rem;line-height:1.65;white-space:pre-wrap}
 #stP-explain .st-btn[disabled]{opacity:.6;cursor:default}
+
+#stP-explain .st-ex-dom{margin-top:16px;border-top:1px solid rgba(255,255,255,.18);padding-top:8px}
+#stP-explain .st-ex-dom summary{cursor:pointer;font-size:.95rem;min-height:40px;display:flex;align-items:center}
+#stP-explain .st-ex-dom summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#stP-explain .st-ex-d{margin:6px 0;font-size:.9rem;line-height:1.6}
+#stP-explain .st-ex-due{font-weight:700}
 </style>
 <style id="fase58-acceso">
 /* Fase 58 · Versión discreta en el acceso y línea corta «o con usuario» en pantallas estrechas. */
 #loginScreen .lx-ver{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font:600 9px/1 'Baskerville','Libre Baskerville','Cormorant Garamond',Georgia,serif!important;letter-spacing:.14em;text-transform:uppercase;color:#5b4b2d;opacity:.6;pointer-events:none}
 .login-box .sso-or .so-s{display:none}
 @media(max-width:420px){.login-box .sso-or .so-l{display:none}.login-box .sso-or .so-s{display:inline}}
+</style>
+<script id="fase60-secciones">
+/* Fase 60 · «Qué secciones quiero ver»: oculta en la barra lateral las secciones opcionales que no uses. No borra nada. */
+(function(){
+ 'use strict';
+ var SK='daw_secciones_ocultas', CA=window.__mpCA===true;
+ function T(es,ca){return CA?ca:es}
+ var SECS=[['wellness','The Wellness Club'],['tereas','Compras'],['pastoral','Pastoral'],['substack','Substack'],['moodle','Moodle'],['outlook','Outlook de la escuela'],['drive','Google Drive personal'],['files','Mi Drive (archivos)']];
+ var IDS=SECS.map(function(s){return s[0]});
+ function get(){try{var a=JSON.parse(localStorage.getItem(SK)||'[]');return Array.isArray(a)?a.filter(function(x){return IDS.indexOf(x)>-1}):[]}catch(e){return []}}
+ function put(a){try{localStorage.setItem(SK,JSON.stringify(a))}catch(e){}}
+ function style(){
+  var st=document.getElementById('secOcultasCss'); if(!st){st=document.createElement('style');st.id='secOcultasCss';document.head.appendChild(st)}
+  st.textContent=get().map(function(v){return ".sidebar [onclick*=\"setView('"+v+"')\"]{display:none!important}"}).join('\n');
+  heads();
+ }
+ function heads(){
+  var off=get();
+  document.querySelectorAll('.sidebar .nav-h[data-ic]').forEach(function(h){
+   if(h.classList.contains('nm-favh')) return;
+   var n=h.nextElementSibling,cnt=0,hid=0;
+   while(n&&!n.classList.contains('nav-h')){
+    cnt++; var m=/setView\('([a-z0-9_-]+)'\)/.exec(n.getAttribute('onclick')||''); if(m&&off.indexOf(m[1])>-1) hid++;
+    n=n.nextElementSibling;
+   }
+   h.style.display=(cnt&&hid===cnt)?'none':'';
+  });
+ }
+ window.__secHTML=function(){
+  var off=get();
+  return '<section class="mp-sec" id="mpSecc"><h3>'+T('Qué secciones quiero ver','Quines seccions vull veure')+'</h3><p class="mp-hint">'+T('Oculta de la barra lateral lo que no uses. No se borra nada y puedes volver a activarlo aquí cuando quieras.','Amaga de la barra lateral el que no facis servir. No s\'esborra res i ho pots tornar a activar aquí.')+'</p>'+
+   SECS.map(function(s){return '<label class="mp-c secc-l"><input type="checkbox" data-sec="'+s[0]+'"'+(off.indexOf(s[0])<0?' checked':'')+'> <span>'+s[1]+'</span></label>'}).join('')+'</section>';
+ };
+ document.addEventListener('change',function(e){
+  var i=e.target&&e.target.closest&&e.target.closest('#mpSecc input[data-sec]'); if(!i) return;
+  var v=i.getAttribute('data-sec'), a=get().filter(function(x){return x!==v});
+  if(!i.checked) a.push(v);
+  put(a); style();
+  try{if(typeof window.toast==='function') window.toast(i.checked?T('Sección visible de nuevo.','Secció visible de nou.'):T('Sección oculta. Puedes recuperarla aquí.','Secció amagada. La pots recuperar aquí.'))}catch(x){}
+ });
+ style();
+ var t; try{new MutationObserver(function(){clearTimeout(t);t=setTimeout(heads,120)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ window.addEventListener('storage',function(e){if(e.key===SK) style()});
+})();
+</script>
+<style id="fase60-secciones">
+/* Fase 60 · casillas de «Qué secciones quiero ver» en Mi perfil. */
+#mpSecc .secc-l{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;cursor:pointer}
+#mpSecc .secc-l input{width:20px;height:20px;flex:none;accent-color:#a98f55}
+#mpSecc .secc-l span{font-size:1rem}
 </style>
