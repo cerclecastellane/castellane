@@ -26969,7 +26969,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.80 · Fase 61';
+ window.__APP_VER='v0.81 · Fase 62';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -27120,7 +27120,7 @@ function djqRender(){
    +'<section class="mp-sec"><h3>Color de acento</h3><p class="mp-hint">Cambia botones, cabeceras y marcas.</p><div class="mp-sws" role="group" aria-label="Color de acento">'+sw+'<button type="button" class="mp-sw mp-cust" data-acc="custom" aria-pressed="'+(cur==='custom')+'" aria-label="Color propio" style="background:'+(cur==='custom'?esc(P.customHex):'#ffffff')+'"><span aria-hidden="true">+</span></button></div>'
    +'<label class="mp-l" for="mpCol">Otro color<input id="mpCol" type="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(raw)?raw:'#1f3d33')+'"></label>'
    +'<p class="mp-contrast" id="mpCon" aria-live="polite"></p></section>'
-   +'<section class="mp-sec"><p class="mp-hint">Más ajustes de accesibilidad (alto contraste, botones grandes, animaciones…).</p><button type="button" class="mp-b" id="mpMore">Abrir ajustes de accesibilidad</button></section>'+(window.__secHTML?window.__secHTML():'');
+   +'<section class="mp-sec"><p class="mp-hint">Más ajustes de accesibilidad (alto contraste, botones grandes, animaciones…).</p><button type="button" class="mp-b" id="mpMore">Abrir ajustes de accesibilidad</button></section>'+(window.__secHTML?window.__secHTML():'')+(window.__menuHTML?window.__menuHTML():'');
   function note(hx,adj){ var rr=ratio(hx); $('mpCon').innerHTML='Contraste del texto blanco sobre este color: <b>'+fmtR(rr)+' a 1</b> ('+ratioWord(rr)+'; el mínimo recomendado es 4,5 a 1).'+(adj?' Hemos oscurecido tu color para que el texto se lea bien.':''); }
   note(chex,cur==='custom'&&P.customRaw&&P.customRaw.toLowerCase()!==String(P.customHex).toLowerCase());
   pan.querySelectorAll('[data-mode]').forEach(function(b){ b.onclick=function(){ UX().setMode&&UX().setMode(b.dataset.mode); drawApar(); }; });
@@ -30185,3 +30185,156 @@ html body #loginScreen .lx-sello .lx-priv .lg-link{padding:0 0 1px!important;bor
 #mpSecc .secc-l input{width:20px;height:20px;flex:none;accent-color:#a98f55}
 #mpSecc .secc-l span{font-size:1rem}
 </style>
+<style id="fase62-menu">
+.um-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;background:#fbf9f5;color:#2c3e50;border:1px solid #c9b896;border-radius:12px;font:600 14px/1 inherit;cursor:pointer}
+.um-btn:hover{background:#efe6d2}
+.um-btn:focus-visible,.um-i:focus-visible,.um-pill:focus-visible,.um-gh:focus-visible,.um-x:focus-visible,#umQ:focus-visible{outline:3px solid #1f3a30;outline-offset:2px}
+body.um-open{overflow:hidden}
+#umScr{position:fixed;inset:0;z-index:100000;font-family:inherit}
+.um-bg{position:absolute;inset:0;background:rgba(44,36,22,.34)}
+.um-card{position:absolute;left:0;top:0;bottom:0;width:min(420px,100%);box-sizing:border-box;background:#fbf9f5;color:#2c3e50;border-right:1px solid #c9b896;box-shadow:12px 0 40px rgba(30,24,16,.22);padding:18px 20px 24px;overflow:auto}
+.um-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.um-top h2{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:30px}
+.um-x{min-height:44px;padding:0 14px;background:transparent;border:1px solid #c9b896;border-radius:10px;font:inherit;color:inherit;cursor:pointer}
+.um-find label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6b5e41;font-weight:600;margin-bottom:6px}
+#umQ{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;background:#fff;border:1px solid #d8cba9;border-radius:12px;font:inherit;font-size:15px;color:#2c3e50}
+.um-none{margin:10px 2px;font-size:14px;color:#6b5e41}
+.um-crear{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.um-pill{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:#1f3a30;color:#fff;border:0;border-radius:999px;font:500 14px/1 inherit;cursor:pointer}
+.um-g{background:#fff;border:1px solid #c9b896;border-radius:12px;margin:6px 0}
+.um-h{margin:0}
+.um-gh{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;background:transparent;border:0;font:600 21px/1.2 'Cormorant Garamond',Georgia,serif;color:inherit;cursor:pointer;text-align:left}
+.um-chev{width:9px;height:9px;border-right:2px solid #6b5e41;border-bottom:2px solid #6b5e41;transform:rotate(45deg);transition:transform .15s}
+.um-gh[aria-expanded="true"] .um-chev{transform:rotate(-135deg)}
+.um-list{padding:0 6px 8px}
+.um-i{display:flex;align-items:center;width:100%;min-height:44px;padding:0 14px 0 20px;background:transparent;border:0;border-radius:8px;font:15px/1.3 inherit;color:inherit;text-align:left;cursor:pointer}
+.um-i:hover{background:#efe6d2}
+.um-cu{border:0;background:transparent;border-top:1px solid #c9b896;border-radius:0;margin-top:16px;padding-top:10px}
+.um-hs{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6b5e41;font-weight:600;margin-bottom:4px}
+.um-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+.um-grid .um-i{padding:0 8px;font-size:14px}
+#umScr [hidden]{display:none!important}
+/* con el menú único activo, se ocultan los menús que ya contiene (siguen existiendo, solo se pliegan) */
+html.um-on .ac-nav .study-nav.more-nav,
+html.um-on #uxFabBtn,html.um-on #uxFabMenu{display:none!important}
+@media(max-width:900px){.um-btn{display:none}}
+@media(max-width:600px){
+ .um-btn span{display:none}.um-btn{padding:0 12px}
+ .um-card{top:56px;width:100%;border-right:0;border-top:1px solid #c9b896;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(30,24,16,.22);padding:14px 16px 28px}
+}
+html.dark .um-card,body.dark .um-card{background:#1d1b17;color:#efe9da}
+html.dark .um-g,body.dark .um-g,html.dark #umQ,body.dark #umQ{background:#26231d;color:#efe9da}
+</style>
+<script id="fase62-menu">
+/* Fase 62 · Menú único (prueba). Solo existe si el interruptor de Mi perfil está activo.
+   Lee los destinos que ya existen; no crea botones nuevos que no hagan nada. */
+(function(){
+ 'use strict';
+ var KEY='daw_menu_unico', SK='daw_secciones_ocultas', CA=window.__mpCA===true;
+ function T(es,ca){return CA?ca:es}
+ function $(i){return document.getElementById(i)}
+ function on(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
+ function hidden(){try{var a=JSON.parse(localStorage.getItem(SK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function go(v){return function(){ if(typeof window.setView==='function') window.setView(v) }}
+ function clickId(id){return function(){var e=$(id); if(e) e.click()}}
+ function fn(n,a){return function(){ if(typeof window[n]==='function') window[n](a) }}
+ function explain(){
+  go('study')();
+  var n=0,t=setInterval(function(){n++;var p=$('stP-explain'),b=$('stD-explain');
+   if(b){ if(!p||p.hidden||getComputedStyle(p).display==='none') b.click(); clearInterval(t) }
+   else if(n>20) clearInterval(t)
+  },150);
+ }
+ function fab(a){return function(){var b=document.querySelector('#uxFabMenu button[data-a="'+a+'"]'); if(b) b.click(); else if(a==='task'&&window.DawUX) window.DawUX.abrirTarea()}}
+ function groups(){
+  var G=[
+   [T('Hoy','Avui'),[[T('Hoy','Avui'),go('myday')],[T('Calendario','Calendari'),go('day')],[T('Entregas','Lliuraments'),go('deliveries')],[T('Avisos','Avisos'),go('notifications')],[T('Asistente diario','Assistent diari'),go('assistant')]]],
+   [T('Clase','Classe'),[[T('Diario de clase','Diari de classe'),go('diary')],[T('Asistencia','Assistència'),go('att')],[T('Mis cursos','Els meus cursos'),go('courses')],[T('Exámenes','Exàmens'),go('examenes')],[T('Próximas entregas','Properes entregues'),go('deadlines')]]],
+   [T('Estudiar','Estudiar'),[[T('Apuntes','Apunts'),go('notes')],[T('Modo estudio','Mode estudi'),go('study')],[T('Explícame el temario','Explica\'m el temari'),explain],[T('Tarjetas','Targetes'),go('flashcards')],[T('Repasos','Repassos'),go('reviews')],[T('Tests','Tests'),go('quizzes')],[T('Resúmenes','Resums'),go('summaries')],[T('Concentración','Concentració'),go('concentration')]]],
+   [T('Seguimiento','Seguiment'),[[T('Estadísticas','Estadístiques'),go('stats')],[T('Por asignatura','Per assignatura'),go('courseprogress')],[T('Horas de estudio','Hores d\'estudi'),go('studyhours')],[T('Planificador','Planificador'),go('smartplanner')],[T('Sobrecarga','Sobrecàrrega'),go('overload')],[T('Recomendaciones','Recomanacions'),go('recommendations')],[T('Calendario unificado','Calendari unificat'),go('unifiedcalendar')],[T('Rutinas','Rutines'),go('routines')],[T('Conflictos','Conflictes'),go('calendarconflicts')],[T('Semana laboral','Setmana laboral'),go('workweek')],[T('Ayuda contextual','Ajuda contextual'),go('contexthelp')]]]
+  ];
+  var h=hidden(), O=[['wellness','The Wellness Club'],['tereas','Compras'],['pastoral','Pastoral'],['substack','Substack'],['moodle','Moodle'],['outlook','Outlook de la escuela'],['drive','Google Drive personal'],['files','Mi Drive (archivos)']]
+   .filter(function(x){return h.indexOf(x[0])<0}).map(function(x){return [x[1],go(x[0])]});
+  O.push([T('Moodle académico','Moodle acadèmic'),go('academicmoodle')]);
+  G.push([T('Otras secciones','Altres seccions'),O]);
+  var D=[[T('Copia de seguridad','Còpia de seguretat'),fn('fullBackup')],[T('Restaurar copia','Restaurar còpia'),function(){var f=$('fullFile');if(f)f.click()}],[T('Versiones guardadas','Versions guardades'),fn('bkvOpen')],[T('Papelera','Paperera'),fn('papOpen')],[T('Importar Moodle (.ics)','Importar Moodle (.ics)'),function(){var f=$('moodleFile');if(f)f.click()}],[T('Exportar calendario (.ics)','Exportar calendari (.ics)'),fn('exportICS')],[T('Enviar tareas y exámenes a Calendario (Apple)','Enviar tasques i exàmens a Calendari (Apple)'),fn('dawAppleExport')],[T('Pantalla grande (TV)','Pantalla gran (TV)'),fn('toggleTV')],[T('Modo presentación (fondo)','Mode presentació (fons)'),fn('startPresentation')]];
+  G.push([T('Copias, datos y pantallas','Còpies, dades i pantalles'),D]);
+  var ad=$('navAdmin'); if(ad&&getComputedStyle(ad).display!=='none'&&ad.getAttribute('onclick')) G[G.length-2][1].push([T('Administración','Administració'),go('admin')]);
+  return G;
+ }
+ function account(){
+  var A=[[T('Mi perfil','El meu perfil'),fn('mpOpen')],[T('Sincronización','Sincronització'),fn('openSync')],[T('Buscar','Cercar'),fn('toggleSearch')],[T('Ayuda y atajos','Ajuda i dreceres'),fn('openHelp')],[T('Aviso legal','Avís legal'),fn('openLegal','aviso')],[T('Privacidad','Privacitat'),fn('openLegal','priv')]];
+  if($('saFab')) A.unshift([T('Asistente IA','Assistent IA'),clickId('saFab')]);
+  if($('mp-fab')) A.unshift([T('Mi panel','El meu panell'),clickId('mp-fab')]);
+  return A;
+ }
+ var ACT=[], last=null;
+ function reg(f){ACT.push(f);return ACT.length-1}
+ function item(l,f,cls){return '<button type="button" class="um-i'+(cls||'')+'" data-k="'+reg(f)+'">'+esc(l)+'</button>'}
+ function build(){
+  ACT=[];
+  var G=groups(), html='';
+  html+='<div class="um-crear" role="group" aria-label="'+T('Crear','Crear')+'">'+[[T('Tarea','Tasca'),'task'],[T('Apunte','Apunt'),'note'],[T('Sesión de estudio','Sessió d\'estudi'),'study'],[T('Evento','Esdeveniment'),'ev']].map(function(x){return '<button type="button" class="um-pill" data-k="'+reg(fab(x[1]))+'">+ '+esc(x[0])+'</button>'}).join('')+'</div>';
+  html+=G.map(function(g,i){return '<section class="um-g" data-g="'+i+'"><h3 class="um-h"><button type="button" class="um-gh" aria-expanded="'+(i===2?'true':'false')+'" aria-controls="umG'+i+'">'+esc(g[0])+'<span class="um-chev" aria-hidden="true"></span></button></h3><div class="um-list" id="umG'+i+'"'+(i===2?'':' hidden')+'>'+g[1].map(function(x){return item(x[0],x[1])}).join('')+'</div></section>'}).join('');
+  html+='<section class="um-g um-cu"><h3 class="um-h um-hs">'+T('Cuenta','Compte')+'</h3><div class="um-grid">'+account().map(function(x){return item(x[0],x[1])}).join('')+'</div></section>';
+  return html;
+ }
+ function close(){var o=$('umScr'); if(o) o.remove(); document.body.classList.remove('um-open'); var b=$('umBtn'); if(b) b.setAttribute('aria-expanded','false'); if(last&&last.focus) try{last.focus()}catch(e){} last=null}
+ function open(){
+  if($('umScr')) return close();
+  last=document.activeElement;
+  var o=document.createElement('div'); o.id='umScr';
+  o.innerHTML='<div class="um-bg" data-close="1"></div><div class="um-card" role="dialog" aria-modal="true" aria-labelledby="umT"><div class="um-top"><h2 id="umT">'+T('Menú','Menú')+'</h2><button type="button" class="um-x" data-close="1" aria-label="'+T('Cerrar el menú','Tancar el menú')+'">'+T('Cerrar','Tancar')+'</button></div><div class="um-find"><label for="umQ">'+T('Buscar o ir a','Cercar o anar a')+'</label><input id="umQ" type="search" autocomplete="off" placeholder="'+T('Escribe una sección, por ejemplo apuntes','Escriu una secció, per exemple apunts')+'"></div><p class="um-none" id="umNone" role="status" aria-live="polite" hidden>'+T('No hay ninguna sección con ese nombre.','No hi ha cap secció amb aquest nom.')+'</p><div class="um-body" id="umBody">'+build()+'</div></div>';
+  document.body.appendChild(o); document.body.classList.add('um-open');
+  var b=$('umBtn'); if(b) b.setAttribute('aria-expanded','true');
+  var q=$('umQ'); if(q) q.focus();
+ }
+ function filter(v){
+  v=v.trim().toLowerCase(); var any=false, body=$('umBody'); if(!body) return;
+  body.querySelectorAll('.um-g:not(.um-cu)').forEach(function(g){
+   var list=g.querySelector('.um-list'), btn=g.querySelector('.um-gh'), n=0;
+   g.querySelectorAll('.um-i').forEach(function(i){var m=!v||i.textContent.toLowerCase().indexOf(v)>-1; i.hidden=!m; if(m) n++});
+   g.hidden=!!v&&!n; if(n) any=true;
+   if(v&&n){list.hidden=false;btn.setAttribute('aria-expanded','true')}
+  });
+  var cu=body.querySelector('.um-cu'); if(cu){var c=0; cu.querySelectorAll('.um-i').forEach(function(i){var m=!v||i.textContent.toLowerCase().indexOf(v)>-1; i.hidden=!m; if(m) c++}); cu.hidden=!!v&&!c; if(c) any=true}
+  var cr=body.querySelector('.um-crear'); if(cr) cr.hidden=!!v;
+  var nn=$('umNone'); if(nn) nn.hidden=!(v&&!any);
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest) return;
+  if(t.closest('#umBtn')){e.preventDefault();open();return}
+  var sc=t.closest('#umScr'); if(!sc) return;
+  if(t.closest('[data-close]')){close();return}
+  var gh=t.closest('.um-gh'); if(gh){var l=$(gh.getAttribute('aria-controls')),x=gh.getAttribute('aria-expanded')==='true'; gh.setAttribute('aria-expanded',x?'false':'true'); if(l) l.hidden=x; return}
+  var it=t.closest('[data-k]'); if(it){var f=ACT[+it.getAttribute('data-k')]; last=null; close(); if(f) setTimeout(function(){try{f()}catch(er){}},30)}
+ });
+ document.addEventListener('input',function(e){if(e.target&&e.target.id==='umQ') filter(e.target.value)});
+ document.addEventListener('keydown',function(e){
+  var sc=$('umScr'); if(!sc) return;
+  if(e.key==='Escape'){e.preventDefault();close();return}
+  if(e.key==='Tab'){var f=[].slice.call(sc.querySelectorAll('button,input')).filter(function(x){return !x.hidden&&!x.closest('[hidden]')&&x.offsetParent!==null}); if(!f.length) return; var a=f[0],z=f[f.length-1]; if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()} else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+ });
+ var og=window.toggleMoreMenu;
+ if(typeof og==='function') window.toggleMoreMenu=function(force){ if(on()&&force!==false){ open(); return } return og.apply(this,arguments) };
+ function sync(){
+  var h=document.documentElement; h.classList.toggle('um-on',on());
+  var b=$('umBtn');
+  if(on()&&!b){var r=document.querySelector('.top-bar .top-right'); if(r){b=document.createElement('button'); b.type='button'; b.id='umBtn'; b.className='um-btn'; b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false'); b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>'+T('Menú','Menú')+'</span>'; r.insertBefore(b,r.firstChild)}}
+  if(!on()&&b){close(); b.remove()}
+ }
+ window.__menuHTML=function(){
+  return '<section class="mp-sec" id="mpMenuU"><h3>'+T('Probar el menú nuevo','Provar el menú nou')+'</h3><p class="mp-hint">'+T('Reúne en un solo botón «Menú» de la barra superior lo que hoy está repartido entre «Académico», el botón «+» y los menús laterales. No se borra nada: apágalo y todo vuelve a estar como antes.','Reuneix en un sol botó «Menú» de la barra superior el que avui està repartit entre «Acadèmic», el botó «+» i els menús laterals. No s\'esborra res: apaga\'l i tot torna a estar com abans.')+'</p><label class="mp-c secc-l"><input type="checkbox" id="umSw"'+(on()?' checked':'')+'> <span>'+T('Usar el menú único','Fer servir el menú únic')+'</span></label></section>';
+ };
+ document.addEventListener('change',function(e){
+  var i=e.target; if(!i||i.id!=='umSw') return;
+  try{localStorage.setItem(KEY,i.checked?'1':'0')}catch(x){}
+  sync();
+  try{if(typeof window.toast==='function') window.toast(i.checked?T('Menú único activado.','Menú únic activat.'):T('Menú único apagado.','Menú únic apagat.'))}catch(x){}
+ });
+ window.addEventListener('storage',function(e){if(e.key===KEY) sync()});
+ var t; try{new MutationObserver(function(){clearTimeout(t);t=setTimeout(sync,120)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ sync();
+})();
+</script>
