@@ -12213,7 +12213,7 @@ w.renderStudyView=function(c){
 };
 
 /* ───── Explícame el temario (modo local, sin conexión y sin coste) ───── */
-var EX={course:'',note:'',text:'',rec:null,res:'',regKey:''};
+var EX={course:'',note:'',text:'',rec:null,res:'',regKey:'',say:'',talk:false};
 var EXSTOP=new Set(('de la el los las un una unos unas y o u e a en con por para que se su sus al del lo le les es son era eran ser fue ha han hay como mas pero si no ni muy sin sobre entre desde hasta cuando donde cual cuales este esta estos estas ese esa esos esas eso esto aqui alli asi tambien solo cada todo toda todos todas otro otra otros otras mismo misma puede pueden poder hacer hace hacen tiene tienen tener cosas cosa parte partes forma manera luego entonces porque pues segun otros tambien siempre nunca ademas ejemplo ejemplos decir digamos basicamente importante importantes existe existen ahora parece necesario necesita necesitan diferente diferentes distinto distintos general normal simple algunos algunas muchos muchas permite permiten mientras durante despues antes principal principales ejemplo normalmente generalmente realmente tambien problema problemas funciona funcionan significa utiliza utilizan vamos tengo tenemos habla hablar sirve sirven usar usan usa usamos llama llaman llamado llamada seria serian estan estar esta estamos hemos haber sido siendo ellos ellas nosotros vosotros ustedes els les uns unes amb per son com mes pero molt sense fins quan sobre entre aquest aquesta aquests aquestes tambe').split(' '));
 function exNorm(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
 function exToks(t){return exNorm(t).match(/[a-z0-9]+/g)||[]}
@@ -12258,6 +12258,15 @@ function exAnalyze(spoken,course,noteId){
   });
   return {ideas:ideas.length,ok:ok,half:half,miss:miss,cifras:cifras,unk:unk.slice(0,6),title:noteId&&sel[0]?exTitle(sel[0]):course};
 }
+function exSayText(a){
+  if(!a.ideas) return '';
+  var t='Has cubierto '+a.ok.length+' de '+a.ideas+' ideas de '+a.title+'. ';
+  if(a.cifras.length) t+='Revisa esta cifra. En tu apunte pone: '+exShort(a.cifras[0].i.t,140)+'. Tú has dicho '+a.cifras[0].said.join(', ')+'. ';
+  if(a.miss.length) t+='Te falta explicar: '+a.miss.slice(0,3).map(function(i){return exShort(i.t,120)}).join('. ')+'. ';
+  if(a.half.length) t+='Explicado a medias: '+a.half.slice(0,2).map(function(i){return exShort(i.t,120)}).join('. ')+'. ';
+  if(!a.miss.length&&!a.half.length&&!a.cifras.length) t+='Has recorrido todo el apunte. Muy buen trabajo.';
+  return t;
+}
 function exQ(i){return '<blockquote class="st-ex-q"><p>'+esc(exShort(i.t,170))+'</p><cite>Tu apunte: '+esc(i.from)+'</cite></blockquote>'}
 function exResHTML(a,words){
   if(!a.ideas) return '<p class="st-note">No encuentro frases suficientes en ese apunte para comparar. Prueba con otro tema o con toda la asignatura.</p>';
@@ -12286,7 +12295,8 @@ function exHTML(){
   h+='<div class="st-ex-act">'+(SR?'<button type="button" class="st-btn" id="stExMic" aria-pressed="'+!!EX.rec+'" onclick="stExMic()">'+(EX.rec?'Parar de dictar':'Dictar')+'</button>':'')+'<button type="button" class="st-btn" onclick="stExCheck()">Comprobar</button><button type="button" class="st-lnk" onclick="stExClear()">Limpiar</button></div>';
   if(SR) h+='<p class="st-note">El dictado lo procesa el servicio de voz de tu navegador.</p>';
   h+='<div id="stExR" role="status" aria-live="polite">'+EX.res+'</div>';
-  h+='<div id="stExAI" class="st-ex-ai"></div>';
+  h+='<div id="stExV" class="st-ex-ai"></div><div id="stExAI" class="st-ex-ai"></div>';
+  setTimeout(exVPaint,0);
   setTimeout(exAIInit,0);
   return h;
 }
@@ -12295,9 +12305,9 @@ function exNoteOpts(){
   return '<option value="">Toda la asignatura</option>'+l.map(function(n){return '<option value="'+esc(n.id)+'"'+(String(n.id)===String(EX.note)?' selected':'')+'>'+esc(exShort(exTitle(n),48))+'</option>'}).join('');
 }
 w.EXT=function(v){EX.text=String(v).slice(0,8000)};
-w.stExCourse=function(v){EX.course=v;EX.note='';EX.res='';var n=el('stExN'); if(n) n.innerHTML=exNoteOpts(); var r=el('stExR'); if(r) r.innerHTML=''};
-w.stExNote=function(v){EX.note=v;EX.res='';var r=el('stExR'); if(r) r.innerHTML=''};
-w.stExClear=function(){stExStop();EX.text='';EX.res='';var t=el('stExT'); if(t) t.value=''; var r=el('stExR'); if(r) r.innerHTML=''};
+w.stExCourse=function(v){exStopTalk();EX.say='';AIX.out='';exAIPaint();exVPaint();EX.course=v;EX.note='';EX.res='';var n=el('stExN'); if(n) n.innerHTML=exNoteOpts(); var r=el('stExR'); if(r) r.innerHTML=''};
+w.stExNote=function(v){exStopTalk();EX.say='';AIX.out='';exAIPaint();exVPaint();EX.note=v;EX.res='';var r=el('stExR'); if(r) r.innerHTML=''};
+w.stExClear=function(){stExStop();exStopTalk();EX.say='';AIX.out='';exAIPaint();exVPaint();EX.text='';EX.res='';var t=el('stExT'); if(t) t.value=''; var r=el('stExR'); if(r) r.innerHTML=''};
 function exPaintMic(){var b=el('stExMic'); if(!b) return; b.textContent=EX.rec?'Parar de dictar':'Dictar'; b.setAttribute('aria-pressed',String(!!EX.rec))}
 function stExStop(){if(EX.rec){try{EX.rec.stop()}catch(e){}}}
 w.stExMic=function(){
@@ -12323,7 +12333,7 @@ w.stExCheck=function(){
     EX.regKey=key; var k=ymd(), d=D.days[k]||{m:0,n:0}; d.x=(d.x||0)+1; d.c=(d.c||0)+a.ok.length; D.days[k]=d; saveD(); paintStats();
     h+='<p class="st-note">Guardado en tu constancia.</p>';
   }
-  EX.res=h; if(box) box.innerHTML=h;
+  EX.res=h; EX.say=exSayText(a); AIX.out=''; if(box) box.innerHTML=h; exAIPaint(); exVPaint();
 };
 
 /* ───── Fase 2: corrección con la IA del navegador (Gemini Nano), gratis y en el dispositivo ───── */
@@ -12366,7 +12376,27 @@ w.stExAI=function(){
   var go=AIX.sess?Promise.resolve(AIX.sess):exAICreate().then(function(s){AIX.sess=s;return s});
   go.then(function(s){return s.clone?s.clone():s}).then(function(s){
     return s.prompt(q).then(function(r){try{if(s!==AIX.sess&&s.destroy)s.destroy()}catch(e){} return r})
-  }).then(function(r){AIX.out=String(r||'').trim().slice(0,2000)||'No he podido darte una corrección esta vez.'},function(){AIX.out='La IA del navegador no ha podido responder. Te quedas con la comprobación local de arriba.'}).then(function(){AIX.busy=false;exAIPaint()});
+  }).then(function(r){AIX.out=String(r||'').trim().slice(0,2000)||'No he podido darte una corrección esta vez.'},function(){AIX.out='La IA del navegador no ha podido responder. Te quedas con la comprobación local de arriba.'}).then(function(){AIX.busy=false;exAIPaint();exVPaint()});
+};
+
+/* ───── Fase 3: lectura en voz alta con la voz del navegador (sin coste) ───── */
+function exCanTalk(){return !!(w.speechSynthesis&&w.SpeechSynthesisUtterance)}
+function exVPaint(){
+  var b=el('stExV'); if(!b) return;
+  var txt=AIX.out||EX.say;
+  if(!exCanTalk()||!txt){b.innerHTML='';return}
+  b.innerHTML='<button type="button" class="st-btn" aria-pressed="'+EX.talk+'" onclick="stExTalk()">'+(EX.talk?'Parar la lectura':'Escuchar la corrección')+'</button>';
+}
+function exStopTalk(){if(exCanTalk()){try{w.speechSynthesis.cancel()}catch(e){}} EX.talk=false}
+w.stExTalk=function(){
+  if(!exCanTalk()) return;
+  if(EX.talk){exStopTalk();exVPaint();return}
+  var txt=(AIX.out||EX.say||'').replace(/\s+/g,' ').trim(); if(!txt) return;
+  try{w.speechSynthesis.cancel()}catch(e){}
+  var u=new w.SpeechSynthesisUtterance(txt.slice(0,1500)); u.lang='es-ES'; u.rate=.95;
+  try{var vs=w.speechSynthesis.getVoices(),v=vs.filter(function(x){return /^es/i.test(x.lang)})[0]; if(v) u.voice=v}catch(e){}
+  u.onend=u.onerror=function(){EX.talk=false;exVPaint()};
+  EX.talk=true; try{w.speechSynthesis.speak(u)}catch(e){EX.talk=false} exVPaint();
 };
 
 /* ───── acciones (llamadas desde los botones) ───── */
@@ -26885,7 +26915,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.75 · Fase 56';
+ window.__APP_VER='v0.76 · Fase 57';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
