@@ -12286,6 +12286,8 @@ function exHTML(){
   h+='<div class="st-ex-act">'+(SR?'<button type="button" class="st-btn" id="stExMic" aria-pressed="'+!!EX.rec+'" onclick="stExMic()">'+(EX.rec?'Parar de dictar':'Dictar')+'</button>':'')+'<button type="button" class="st-btn" onclick="stExCheck()">Comprobar</button><button type="button" class="st-lnk" onclick="stExClear()">Limpiar</button></div>';
   if(SR) h+='<p class="st-note">El dictado lo procesa el servicio de voz de tu navegador.</p>';
   h+='<div id="stExR" role="status" aria-live="polite">'+EX.res+'</div>';
+  h+='<div id="stExAI" class="st-ex-ai"></div>';
+  setTimeout(exAIInit,0);
   return h;
 }
 function exNoteOpts(){
@@ -12322,6 +12324,49 @@ w.stExCheck=function(){
     h+='<p class="st-note">Guardado en tu constancia.</p>';
   }
   EX.res=h; if(box) box.innerHTML=h;
+};
+
+/* ───── Fase 2: corrección con la IA del navegador (Gemini Nano), gratis y en el dispositivo ───── */
+var AIX={state:'',sess:null,busy:false,pct:0,out:''};
+var AIOPT={expectedInputs:[{type:'text',languages:['es']}],expectedOutputs:[{type:'text',languages:['es']}]};
+var AISYS='Eres un tutor que corrige a un estudiante de desarrollo web. Responde siempre en español, con frases cortas y claras, sin listas con guiones ni emojis. Usa SOLO los apuntes que se te dan como verdad. Para cada error o falta de la explicación, di qué ha dicho mal o qué falta y cita entre comillas la frase del apunte que lo respalda. Si el estudiante afirma algo que no aparece en los apuntes, di exactamente: "no veo esto en tus apuntes". No inventes datos y no uses conocimientos externos. Si la explicación es correcta, dilo en una frase. Máximo 150 palabras.';
+function exAIInit(){
+  var box=el('stExAI'); if(!box) return;
+  if(!w.LanguageModel||typeof w.LanguageModel.availability!=='function'){AIX.state='no';exAIPaint();return}
+  if(AIX.state&&AIX.state!=='no') {exAIPaint();return}
+  w.LanguageModel.availability(AIOPT).then(function(a){AIX.state=a==='available'?'ok':(a==='downloadable'||a==='downloading')?'bajar':'no';exAIPaint()},function(){AIX.state='no';exAIPaint()});
+}
+function exAIPaint(){
+  var b=el('stExAI'); if(!b) return;
+  if(AIX.state==='no'||!AIX.state){b.innerHTML='';return}
+  var h='';
+  if(AIX.state==='bajar') h='<p class="st-note">Tu navegador puede corregirte con IA en este dispositivo, gratis. Hay que descargar el modelo una sola vez.</p><button type="button" class="st-btn" onclick="stExAIGet()"'+(AIX.busy?' disabled':'')+'>'+(AIX.busy?'Descargando '+AIX.pct+'%':'Activar la IA del navegador')+'</button>';
+  else h='<button type="button" class="st-btn" onclick="stExAI()"'+(AIX.busy?' disabled':'')+'>'+(AIX.busy?'Pensando…':'Corregir con IA')+'</button><p class="st-note">Se ejecuta en tu dispositivo y solo se apoya en tus apuntes.</p>'+(AIX.out?'<div class="st-ex-aio" id="stExAIO"></div>':'');
+  b.innerHTML=h;
+  var o=el('stExAIO'); if(o) o.textContent=AIX.out;
+}
+function exAICreate(){
+  var o={}; for(var k in AIOPT) o[k]=AIOPT[k];
+  o.initialPrompts=[{role:'system',content:AISYS}];
+  o.monitor=function(m){m.addEventListener('downloadprogress',function(e){AIX.pct=Math.round((e.loaded||0)*100);exAIPaint()})};
+  return w.LanguageModel.create(o);
+}
+w.stExAIGet=function(){
+  if(AIX.busy) return; AIX.busy=true; AIX.pct=0; exAIPaint();
+  exAICreate().then(function(s){AIX.sess=s;AIX.busy=false;AIX.state='ok';exAIPaint()},function(){AIX.busy=false;AIX.state='bajar';exAIPaint();say('No se ha podido descargar el modelo. Se queda el modo local.')});
+};
+w.stExAI=function(){
+  if(AIX.busy) return;
+  var t=el('stExT'), txt=String((t?t.value:EX.text)||'').trim();
+  if((txt.match(/\S+/g)||[]).length<12){say('Explica un poco más para que pueda corregirte');return}
+  var sel=(exNotes()[EX.course]||[]).filter(function(n){return !EX.note||String(n.id)===String(EX.note)});
+  var ap=sel.map(function(n){return '«'+exTitle(n)+'»: '+String(n.text).replace(/```[\s\S]*?(```|$)/g,' ').replace(/\s+/g,' ').trim()}).join('\n').slice(0,3500);
+  var q='APUNTES DEL ESTUDIANTE:\n'+ap+'\n\nEXPLICACIÓN DEL ESTUDIANTE:\n'+txt.slice(0,1800)+'\n\nCorrige la explicación usando solo los apuntes.';
+  AIX.busy=true; AIX.out=''; exAIPaint();
+  var go=AIX.sess?Promise.resolve(AIX.sess):exAICreate().then(function(s){AIX.sess=s;return s});
+  go.then(function(s){return s.clone?s.clone():s}).then(function(s){
+    return s.prompt(q).then(function(r){try{if(s!==AIX.sess&&s.destroy)s.destroy()}catch(e){} return r})
+  }).then(function(r){AIX.out=String(r||'').trim().slice(0,2000)||'No he podido darte una corrección esta vez.'},function(){AIX.out='La IA del navegador no ha podido responder. Te quedas con la comprobación local de arriba.'}).then(function(){AIX.busy=false;exAIPaint()});
 };
 
 /* ───── acciones (llamadas desde los botones) ───── */
@@ -26840,7 +26885,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.74 · Fase 55';
+ window.__APP_VER='v0.75 · Fase 56';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -29989,3 +30034,7 @@ html body #loginScreen .lx-sello .lx-priv .lg-link{padding:0 0 1px!important;bor
 #stP-explain .st-ex-ok summary{cursor:pointer;font-size:.9rem;min-height:36px;display:flex;align-items:center}
 #stP-explain .st-ex-ok summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #stP-explain .st-note{line-height:1.55}
+#stP-explain .st-ex-ai{margin-top:14px}
+#stP-explain .st-ex-aio{margin-top:10px;padding:10px 12px;border-left:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.07);border-radius:0 10px 10px 0;font-size:.92rem;line-height:1.65;white-space:pre-wrap}
+#stP-explain .st-btn[disabled]{opacity:.6;cursor:default}
+</style>
