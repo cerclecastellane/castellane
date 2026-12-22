@@ -3317,6 +3317,7 @@ html[data-theme="dark"],html[data-theme="dark"] body{background-color:#121212}
         <a onclick="setView('files');closeMoreMenu()" id="navFiles" data-fav="1" class="kx" tabindex="0" role="button" aria-keyshortcuts="V">Mi Drive (archivos)<span class="kbd" aria-hidden="true">V</span></a>
         <a onclick="setView('deadlines');closeMoreMenu()" id="navDeadlines" data-fav="1" class="kx" tabindex="0" role="button" aria-keyshortcuts="F">Próximas entregas<span class="kbd" aria-hidden="true">F</span><span class="nav-badge sb-badge" id="sbBadgeDead" style="display:none"></span></a>
         <a onclick="setView('study');closeMoreMenu()" id="navStudy" data-fav="1" class="kx" tabindex="0" role="button" aria-keyshortcuts="T">Modo estudio<span class="kbd" aria-hidden="true">T</span></a>
+        <a onclick="setView('boletin');closeMoreMenu()" id="navBoletin" data-fav="1" class="kx" tabindex="0" role="button">Boletín de notas</a>
         <div class="nav-h" data-ic="personal">Personal</div>
         <a onclick="setView('wellness');closeMoreMenu()" id="navWellness" data-fav="1" class="kx" tabindex="0" role="button" aria-keyshortcuts="W">The Wellness Club<span class="kbd" aria-hidden="true">W</span></a>
         <a onclick="setView('tereas');closeMoreMenu()" id="navTereas" data-fav="1" class="kx" tabindex="0" role="button" aria-keyshortcuts="K">Compras<span class="kbd" aria-hidden="true">K</span></a>
@@ -3678,7 +3679,7 @@ function toggleDataGroup(force){
 
 /* ----- Opciones favoritas ----- */
 const FAV_KEY='daw_menu_favs', FAV_MAX=5;
-const FAV_ITEMS={navAssistant:'Asistente',navCourses:'Mis cursos',navDiary:'Diario de clase',navAtt:'Asistencia',navNotes:'Apuntes',navDeadlines:'Próximas entregas',navWellness:'Wellness Club',navTereas:'Compras',navPastoral:'Pastoral',navSubstack:'Substack',navStudy:'Modo estudio',navSearch:'Buscar',navMoodle:'Moodle',navOutlook:'Outlook',navDrive:'Google Drive',navFiles:'Mi Drive',navPres:'Presentación'};
+const FAV_ITEMS={navAssistant:'Asistente',navCourses:'Mis cursos',navDiary:'Diario de clase',navAtt:'Asistencia',navNotes:'Apuntes',navDeadlines:'Próximas entregas',navWellness:'Wellness Club',navTereas:'Compras',navPastoral:'Pastoral',navSubstack:'Substack',navStudy:'Modo estudio',navBoletin:'Boletín de notas',navSearch:'Buscar',navMoodle:'Moodle',navOutlook:'Outlook',navDrive:'Google Drive',navFiles:'Mi Drive',navPres:'Presentación'};
 const FAV_DEFAULT=['navCourses','navDeadlines','navNotes'];
 function getFavs(){
   try{ const v=JSON.parse(localStorage.getItem(FAV_KEY)); if(Array.isArray(v)) return v.filter(id=>FAV_ITEMS[id]).slice(0,FAV_MAX); }catch(e){}
@@ -3761,10 +3762,11 @@ function setView(view){
   else if(view==='tereas'){ document.getElementById('navTereas').classList.add('active'); }
   else if(view==='pastoral'){ document.getElementById('navPastoral').classList.add('active'); }
   else if(view==='substack'){ document.getElementById('navSubstack').classList.add('active'); }
+  else if(view==='boletin'){ document.getElementById('navBoletin').classList.add('active'); }
   else if(view==='study'){ document.getElementById('navStudy').classList.add('active'); }
   else if(view==='files'){ document.getElementById('navFiles').classList.add('active'); }
   else if(view==='assistant'){ document.getElementById('navAssistant').classList.add('active'); }
-  if(view==='assistant'||view==='files'||view==='admin'||view==='courses'||view==='moodle'||view==='diary'||view==='outlook'||view==='drive'||view==='deadlines'||view==='att'||view==='notes'||view==='wellness'||view==='tereas'||view==='pastoral'||view==='substack'||view==='study') document.getElementById('navMoreBtn').classList.add('active');
+  if(view==='assistant'||view==='files'||view==='admin'||view==='courses'||view==='moodle'||view==='diary'||view==='outlook'||view==='drive'||view==='deadlines'||view==='att'||view==='notes'||view==='wellness'||view==='tereas'||view==='pastoral'||view==='substack'||view==='study'||view==='boletin') document.getElementById('navMoreBtn').classList.add('active');
   renderCurrentView();
   try{ syncUrlView(view); }catch(e){}
 }
@@ -3794,7 +3796,7 @@ function renderCurrentView(){
   // En la vista de Moodle se oculta el título "Calendario"
   const pt = document.getElementById('pageTitle');
   document.body.classList.toggle('att-on', currentView==='att'||currentView==='notes');
-  if(pt) pt.hidden = (currentView==='assistant' || currentView==='admin' || currentView==='moodle' || currentView==='outlook' || currentView==='drive' || currentView==='deadlines' || currentView==='att' || currentView==='notes' || currentView==='wellness' || currentView==='tereas' || currentView==='pastoral' || currentView==='substack' || currentView==='study' || currentView==='files' || currentView==='diary' || currentView==='month' || currentView==='courses');
+  if(pt) pt.hidden = (currentView==='assistant' || currentView==='admin' || currentView==='moodle' || currentView==='outlook' || currentView==='drive' || currentView==='deadlines' || currentView==='att' || currentView==='notes' || currentView==='wellness' || currentView==='tereas' || currentView==='pastoral' || currentView==='substack' || currentView==='study' || currentView==='boletin' || currentView==='files' || currentView==='diary' || currentView==='month' || currentView==='courses');
   if(currentView==='day' || currentView==='today'){
     renderDayView(content);
   } else if(currentView==='week'){
@@ -3830,6 +3832,8 @@ function renderCurrentView(){
     renderPastoralView(content);
   } else if(currentView==='substack'){
     renderSubstackView(content);
+  } else if(currentView==='boletin'){
+    if(window.renderBoletinView)window.renderBoletinView(content);
   } else if(currentView==='study'){
     renderStudyView(content);
   } else if(currentView==='files'){
@@ -10057,7 +10061,7 @@ grant execute on function public.disp_rol_fijar(text,text) to authenticated;
 `;
 const DISP_KEY='daw_horario_dispositivo'; /* el prefijo daw_horario_ lo deja fuera de las copias de seguridad */
 const DISP_ONLINE_S=150;
-const DISP_VISTAS={today:'Hoy',day:'Día',week:'Semana',month:'Mes',admin:'Panel de administración',assistant:'Asistente',files:'Archivos',courses:'Cursos',moodle:'Moodle',diary:'Diario',outlook:'Outlook',drive:'Drive',deadlines:'Entregas',att:'Asistencia',notes:'Apuntes',wellness:'Bienestar',tereas:'Compras',pastoral:'Pastoral',substack:'Substack',study:'Estudio'};
+const DISP_VISTAS={today:'Hoy',day:'Día',week:'Semana',month:'Mes',admin:'Panel de administración',assistant:'Asistente',files:'Archivos',courses:'Cursos',moodle:'Moodle',diary:'Diario',outlook:'Outlook',drive:'Drive',deadlines:'Entregas',att:'Asistencia',notes:'Apuntes',wellness:'Bienestar',tereas:'Compras',pastoral:'Pastoral',substack:'Substack',study:'Estudio',boletin:'Boletín de notas'};
 let _dispId='';
 function dispId(){
   if(_dispId) return _dispId;
@@ -10420,7 +10424,7 @@ document.addEventListener('keydown',function(e){
   })}
   wrap(EDITAR,'editar');
   wrap(ADMIN,'admin','Esta sección es solo para el administrador.');
-  const DATA=/^daw_(eventos_propios|diario_clase|cursos_datos|asistencia|apuntes|tereas|reg_compras|moodle_map|outlook_client_id)$/;
+  const DATA=/^daw_(eventos_propios|diario_clase|cursos_datos|asistencia|apuntes|tereas|boletin|reg_compras|moodle_map|outlook_client_id)$/;
   const rs=Storage.prototype.setItem, rr=Storage.prototype.removeItem;
   Storage.prototype.setItem=function(k){ if(this===window.localStorage&&DATA.test(String(k))&&!can('datos')){if(currentUser())deny();return} try{ return rs.apply(this,arguments) }catch(err){
     /* Antes los errores de guardado se tragaban en silencio y parecía que «no dejaba» guardar. */
@@ -15790,7 +15794,7 @@ window.startPresentation=start;window.stopPresentation=stop;
 <script id="multi-pestana-js">
 /* ===== MULTIPESTAÑA: abrir cada sección en una pestaña/ventana del navegador, con los datos compartidos ===== */
 (function(){
-var OK=['assistant','pastoral','substack','day','week','month','today','courses','diary','att','notes','deadlines','wellness','tereas','study','files','moodle','outlook','drive'];
+var OK=['assistant','pastoral','substack','day','week','month','today','courses','diary','att','notes','deadlines','wellness','tereas','study','boletin','files','moodle','outlook','drive'];
 function url(view){var u=new URL(location.href);u.hash='';var keep=[];u.searchParams.forEach(function(v,k){if(/^(code|state|id_token|error|error_description|session_state)$/.test(k))keep.push(k)});keep.forEach(function(k){u.searchParams.delete(k)});
  if(view&&view!=='day')u.searchParams.set('vista',view);else u.searchParams.delete('vista');return u.toString()}
 window.syncUrlView=function(v){if(OK.indexOf(v)<0)return;try{var p=new URLSearchParams(location.search);if(/[?&](code|state|id_token)=/.test(location.search))return;var n=url(v);if(n!==location.href.split('#')[0]&&location.protocol!=='blob:')history.replaceState(null,'',n+location.hash)}catch(e){}};
@@ -15802,7 +15806,7 @@ function viewOf(a){var m=/setView\('([a-z]+)'\)/.exec(a.getAttribute('onclick')|
 document.addEventListener('click',function(e){if(!(e.ctrlKey||e.metaKey||e.shiftKey))return;var a=e.target.closest&&e.target.closest('.sidebar-nav a[onclick]');if(!a)return;var v=viewOf(a);if(!v||OK.indexOf(v)<0)return;e.preventDefault();e.stopImmediatePropagation();openInNewTab(v)},true);
 document.addEventListener('auxclick',function(e){if(e.button!==1)return;var a=e.target.closest&&e.target.closest('.sidebar-nav a[onclick]');if(!a)return;var v=viewOf(a);if(!v||OK.indexOf(v)<0)return;e.preventDefault();openInNewTab(v)});
 /* Aviso si otra pestaña cambió datos (evita pisarlos al guardar desde esta) */
-var WATCH=/^daw_(pausas|diario_clase|eventos_propios|cursos_datos|asistencia|apuntes|estudio|wellness|tereas|reg_compras|health|moodle_hechas|moodle_fav|nt_fmt)/;
+var WATCH=/^daw_(pausas|diario_clase|eventos_propios|cursos_datos|asistencia|apuntes|estudio|wellness|tereas|boletin|reg_compras|health|moodle_hechas|moodle_fav|nt_fmt)/;
 window.addEventListener('storage',function(e){if(!e.key||!WATCH.test(e.key)||e.storageArea!==localStorage)return;var ac=document.getElementById('appContent');if(!ac||ac.style.display==='none')return;if(document.getElementById('mtBanner'))return;
  var b=document.createElement('div');b.id='mtBanner';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9300;background:#fff;color:#1f2933;border:1px solid #a88b4a;border-radius:14px;padding:12px 16px;box-shadow:0 12px 34px rgba(0,0,0,.25);max-width:min(560px,calc(100vw - 24px));display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.9rem;line-height:1.45';
  b.innerHTML='<span style="flex:1 1 220px">Has hecho cambios en otra pestaña. Actualiza esta para ver lo último y no sobrescribirlos.</span>';
@@ -25600,7 +25604,7 @@ html body .ql-head-c .ql-avatar{border-radius:10px!important}
   ['Preferencias y personalización',/^daw_(moodle_foto|moodle_fav|tema$|dys_|ux_|menu_|modo_|cal_size|wc_prefs|drive_(view|sort)|nt_(sort|fmt|focus)|diary_justify|dj_group|asistencia_modo|alerts_off|upgrades_prefs)/],
   ['Apuntes y diario',/^daw_(apuntes|diario_clase|nt_|estudio_notas|drive_notes|diary_)/],
   ['Calendario y eventos',/^daw_(eventos_propios|pausas|registro_tarde|recurrentes|calendar_|sb_|rutina_checks|asistente_(routine|rutina|planes))/],
-  ['Tareas, asignaturas y estudio',/^daw_(cursos_datos|asistente_tareas|academic_|study_|smart_planner|repaso_examen|estudio$|foco_|upgrades_|moodle_|dia_abierto|cc_abierto)/],
+  ['Tareas, asignaturas y estudio',/^daw_(cursos_datos|asistente_tareas|academic_|boletin|study_|smart_planner|repaso_examen|estudio$|foco_|upgrades_|moodle_|dia_abierto|cc_abierto)/],
   ['Asistencia y justificantes',/^daw_(asistencia|att_plazo|justificantes)/],
   ['Asistente',/^daw_(asistente_|tutor_)/],
   ['Compras',/^daw_(reg_|tereas)/],
@@ -26969,7 +26973,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.82 · Fase 62';
+ window.__APP_VER='v0.83 · Fase 65';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -30251,7 +30255,7 @@ html.dark .um-g,body.dark .um-g,html.dark #umQ,body.dark #umQ{background:#26231d
  function groups(){
   var G=[
    [T('Hoy','Avui'),[[T('Hoy','Avui'),go('myday')],[T('Calendario','Calendari'),go('day')],[T('Entregas','Lliuraments'),go('deliveries')],[T('Avisos','Avisos'),go('notifications')],[T('Asistente diario','Assistent diari'),go('assistant')]]],
-   [T('Clase','Classe'),[[T('Diario de clase','Diari de classe'),go('diary')],[T('Asistencia','Assistència'),go('att')],[T('Mis cursos','Els meus cursos'),go('courses')],[T('Exámenes','Exàmens'),go('examenes')],[T('Próximas entregas','Properes entregues'),go('deadlines')]]],
+   [T('Clase','Classe'),[[T('Diario de clase','Diari de classe'),go('diary')],[T('Asistencia','Assistència'),go('att')],[T('Mis cursos','Els meus cursos'),go('courses')],[T('Boletín de notas','Butlletí de notes'),go('boletin')],[T('Exámenes','Exàmens'),go('examenes')],[T('Próximas entregas','Properes entregues'),go('deadlines')]]],
    [T('Estudiar','Estudiar'),[[T('Apuntes','Apunts'),go('notes')],[T('Modo estudio','Mode estudi'),go('study')],[T('Explícame el temario','Explica\'m el temari'),explain],[T('Tarjetas','Targetes'),go('flashcards')],[T('Repasos','Repassos'),go('reviews')],[T('Tests','Tests'),go('quizzes')],[T('Resúmenes','Resums'),go('summaries')],[T('Concentración','Concentració'),go('concentration')]]],
    [T('Seguimiento','Seguiment'),[[T('Estadísticas','Estadístiques'),go('stats')],[T('Por asignatura','Per assignatura'),go('courseprogress')],[T('Horas de estudio','Hores d\'estudi'),go('studyhours')],[T('Planificador','Planificador'),go('smartplanner')],[T('Sobrecarga','Sobrecàrrega'),go('overload')],[T('Recomendaciones','Recomanacions'),go('recommendations')],[T('Calendario unificado','Calendari unificat'),go('unifiedcalendar')],[T('Rutinas','Rutines'),go('routines')],[T('Conflictos','Conflictes'),go('calendarconflicts')],[T('Semana laboral','Setmana laboral'),go('workweek')],[T('Ayuda contextual','Ajuda contextual'),go('contexthelp')]]]
   ];
@@ -30339,3 +30343,186 @@ html.dark .um-g,body.dark .um-g,html.dark #umQ,body.dark #umQ{background:#26231d
  sync();
 })();
 </script>
+<script id="fase65-boletin">
+(function(){
+var KEY='daw_boletin', CA=window.__mpCA===true, LOC=window.__mpLoc||'es-ES';
+function T(es,ca){return CA?ca:es}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function str(v,n){return typeof v==='string'?v.slice(0,n||200):''}
+function num(v){v=parseInt(v,10);return isFinite(v)&&v>=0&&v<100000?v:0}
+function code(v){return /^(PQ|PDT|NA|A\d{1,2}|EP\d{1,2})$/.test(v)?v:null}
+/* Solo se guarda lo imprescindible: sin DNI ni identificador de alumno. */
+function clean(d){
+  if(!d||d.v!==1||d.tipo!=='boletin'||!Array.isArray(d.mods)||!d.mods.length||d.mods.length>40)return null;
+  var o={v:1,tipo:'boletin',alumno:str(d.alumno,80),centro:str(d.centro,80),curso:str(d.curso,20),evaluacion:str(d.evaluacion,40),fecha:/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)?d.fecha:'',ensenanza:str(d.ensenanza,160),nivel:str(d.nivel,10),grupo:str(d.grupo,20),tutor:str(d.tutor,80),mods:[]};
+  d.mods.forEach(function(m){
+    if(!m||typeof m!=='object')return;
+    var x={code:str(m.code,12),name:str(m.name,140),h:num(m.h),q1:code(m.q1),em:null,ras:[],nota:[]};
+    if(m.em&&typeof m.em==='object')x.em={h:num(m.em.h),q1:code(m.em.q1)};
+    (Array.isArray(m.ras)?m.ras:[]).slice(0,40).forEach(function(r){if(r&&typeof r==='object')x.ras.push({n:num(r.n),t:str(r.t,200),q1:code(r.q1)})});
+    (Array.isArray(m.nota)?m.nota:[]).slice(0,10).forEach(function(s){x.nota.push(str(s,240))});
+    o.mods.push(x);
+  });
+  return o.mods.length?o:null;
+}
+function load(){try{return clean(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){return null}}
+function st(q){
+  if(!q)return {k:'none',l:T('Sin evaluar','Sense avaluar'),n:''};
+  var m=/^([A-Z]+)(\d*)$/.exec(q), c=m[1], n=m[2];
+  if(c==='A')return {k:'ok',l:T('Alcanzado','Assolit'),n:n};
+  if(c==='EP')return {k:'proc',l:T('En proceso','En procés'),n:n};
+  if(c==='NA')return {k:'no',l:T('No alcanzado','No assolit'),n:''};
+  if(c==='PQ')return {k:'pq',l:T('Pendiente de calificar','Pendent de qualificar'),n:''};
+  return {k:'pdt',l:T('Pendiente de iniciar','Pendent d\'iniciar'),n:''};
+}
+function fecha(s){if(!s)return '';try{var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'})}catch(e){return s}}
+function chip(q,short){var s=st(q);return '<span class="bl-chip bl-'+s.k+'">'+esc(s.l)+(s.n?' <b>'+esc(s.n)+'</b>':'')+'</span>'}
+function seg(ras){
+  var t=ras.length||1;
+  return '<div class="bl-seg" role="img" aria-label="'+esc(T('Estado de los resultados de aprendizaje','Estat dels resultats d\'aprenentatge'))+'">'+ras.map(function(r){return '<i class="bl-'+st(r.q1).k+'"></i>'}).join('')+'</div>';
+}
+function count(d){
+  var c={ok:0,proc:0,no:0,none:0,t:0};
+  d.mods.forEach(function(m){m.ras.forEach(function(r){var k=st(r.q1).k;c[k]++;c.t++})});
+  return c;
+}
+function modHTML(m,i){
+  var c={ok:0,proc:0,no:0,none:0};m.ras.forEach(function(r){c[st(r.q1).k]++});
+  var done=c.ok+c.proc+c.no;
+  var rows=m.ras.map(function(r){
+    return '<li class="bl-ra"><span class="bl-rc">RA'+r.n+'</span><span class="bl-rt">'+esc(r.t)+'</span>'+chip(r.q1)+'</li>';
+  }).join('');
+  var emp=m.em?'<p class="bl-em">'+esc(T('Estancia en la empresa','Estada a l\'empresa'))+' · '+m.em.h+' h · '+chip(m.em.q1)+'</p>':'';
+  var nt=m.nota.length?'<div class="bl-nt"><h4>'+esc(T('Observaciones del módulo','Observacions del mòdul'))+'</h4>'+m.nota.map(function(s){return '<p>'+esc(s)+'</p>'}).join('')+'</div>':'';
+  return '<details class="bl-mod"'+(done?' open':'')+'><summary><span class="bl-mc">'+esc(m.code)+'</span><span class="bl-mn">'+esc(m.name)+'</span><span class="bl-mh">'+m.h+' h</span>'+chip(m.q1)+'</summary>'
+   +'<div class="bl-body"><div class="bl-prog">'+seg(m.ras)+'<p>'+esc(done+' '+T('de','de')+' '+m.ras.length+' '+T('resultados con valoración','resultats amb valoració'))+'</p></div>'
+   +'<ul class="bl-ras">'+rows+'</ul>'+emp+nt+'</div></details>';
+}
+function render(el){
+  var d=load();
+  if(!d){
+    el.innerHTML='<section class="bl" aria-labelledby="blT"><header class="bl-head"><p class="bl-eye">'+esc(T('Calificaciones','Qualificacions'))+'</p><h2 id="blT">'+esc(T('Boletín de notas','Butlletí de notes'))+'</h2></header>'
+     +'<div class="bl-empty"><p>'+esc(T('Todavía no has cargado ningún boletín.','Encara no has carregat cap butlletí.'))+'</p><p class="bl-small">'+esc(T('Carga el archivo del boletín (.json) y aparecerá aquí ordenado por módulos. Los datos se guardan solo en este dispositivo y en tus copias de seguridad; no se publican en la web.','Carrega l\'arxiu del butlletí (.json) i apareixerà aquí ordenat per mòduls. Les dades es guarden només en aquest dispositiu i en les teves còpies de seguretat; no es publiquen al web.'))+'</p>'
+     +'<button type="button" class="bl-btn bl-main" id="blLoad">'+esc(T('Cargar boletín','Carregar butlletí'))+'</button><p class="bl-err" id="blErr" role="alert"></p></div>'
+     +'<input type="file" id="blFile" accept="application/json,.json" hidden></section>';
+    wire(el);return;
+  }
+  var c=count(d), mq=d.mods.filter(function(m){return m.q1&&m.q1!=='PQ'&&m.q1!=='PDT'}).length, allPQ=d.mods.every(function(m){return m.q1==='PQ'});
+  var aviso=allPQ?'<p class="bl-aviso">'+esc(T('La evaluación todavía no está cerrada: ningún módulo tiene calificación final y las cifras junto a «En proceso» son notas provisionales.','L\'avaluació encara no està tancada: cap mòdul té qualificació final i les xifres al costat d\'«En procés» són notes provisionals.'))+'</p>':'';
+  el.innerHTML='<section class="bl" aria-labelledby="blT">'
+   +'<header class="bl-head"><p class="bl-eye">'+esc((d.evaluacion||'')+(d.curso?' · '+T('Curso','Curs')+' '+d.curso:''))+'</p><h2 id="blT">'+esc(T('Boletín de calificaciones','Butlletí de qualificacions'))+'</h2>'
+   +'<p class="bl-sub">'+esc([d.centro,[d.nivel,d.grupo].filter(Boolean).join(' · '),d.fecha?T('Sesión de evaluación del ','Sessió d\'avaluació del ')+fecha(d.fecha):''].filter(Boolean).join('  ·  '))+'</p>'
+   +(d.ensenanza?'<p class="bl-sub bl-sub2">'+esc(d.ensenanza)+'</p>':'')
+   +'<div class="bl-act"><button type="button" class="bl-btn" id="blLoad">'+esc(T('Cargar otro boletín','Carregar un altre butlletí'))+'</button><button type="button" class="bl-btn bl-quiet" id="blDel">'+esc(T('Quitar boletín','Treure butlletí'))+'</button></div></header>'
+   +aviso
+   +'<dl class="bl-stats"><div><dt>'+esc(T('Módulos','Mòduls'))+'</dt><dd>'+d.mods.length+'</dd><dd class="bl-s2">'+esc(mq+' '+T('con nota final','amb nota final'))+'</dd></div>'
+   +'<div><dt>'+esc(T('Alcanzados','Assolits'))+'</dt><dd>'+c.ok+'</dd><dd class="bl-s2">'+esc(T('de','de')+' '+c.t+' RA')+'</dd></div>'
+   +'<div><dt>'+esc(T('En proceso','En procés'))+'</dt><dd>'+c.proc+'</dd><dd class="bl-s2">'+esc(T('nota provisional','nota provisional'))+'</dd></div>'
+   +'<div><dt>'+esc(T('No alcanzados','No assolits'))+'</dt><dd>'+c.no+'</dd><dd class="bl-s2">'+esc(c.none+' '+T('sin evaluar','sense avaluar'))+'</dd></div></dl>'
+   +'<div class="bl-mods">'+d.mods.map(modHTML).join('')+'</div>'
+   +'<footer class="bl-foot"><h3>'+esc(T('Leyenda','Llegenda'))+'</h3><p><b>RA</b>: '+esc(T('resultado de aprendizaje','resultat d\'aprenentatge'))+'. <b>'+esc(T('Alcanzado','Assolit'))+'</b> (A7: '+esc(T('alcanzado con un 7','assolit amb un 7'))+'). <b>'+esc(T('En proceso','En procés'))+'</b> (EP9: '+esc(T('en proceso, nota provisional 9','en procés, nota provisional 9'))+'). <b>'+esc(T('No alcanzado','No assolit'))+'</b> (NA). <b>'+esc(T('Pendiente de calificar','Pendent de qualificar'))+'</b> (PQ). <b>'+esc(T('Pendiente de iniciar','Pendent d\'iniciar'))+'</b> (PDT).</p>'
+   +(d.tutor?'<p class="bl-small">'+esc(T('Tutor del grupo','Tutor del grup'))+': '+esc(d.tutor)+'</p>':'')+'</footer>'
+   +'<input type="file" id="blFile" accept="application/json,.json" hidden></section>';
+  wire(el);
+}
+function wire(el){
+  var f=el.querySelector('#blFile'), b=el.querySelector('#blLoad'), x=el.querySelector('#blDel'), er=el.querySelector('#blErr');
+  function err(m){if(er)er.textContent=m;else alert(m)}
+  if(b&&f)b.onclick=function(){f.click()};
+  if(f)f.onchange=function(){
+    var file=f.files&&f.files[0]; if(!file)return;
+    if(file.size>400000){err(T('El archivo es demasiado grande para ser un boletín.','L\'arxiu és massa gran per ser un butlletí.'));f.value='';return}
+    var r=new FileReader();
+    r.onload=function(){
+      var d=null; try{d=clean(JSON.parse(r.result))}catch(e){}
+      if(!d){err(T('Este archivo no tiene el formato de un boletín.','Aquest arxiu no té el format d\'un butlletí.'));f.value='';return}
+      try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){err(T('No se ha podido guardar el boletín en este dispositivo.','No s\'ha pogut desar el butlletí en aquest dispositiu.'));return}
+      render(el);
+    };
+    r.onerror=function(){err(T('No se ha podido leer el archivo.','No s\'ha pogut llegir l\'arxiu.'))};
+    r.readAsText(file);
+  };
+  if(x)x.onclick=function(){
+    if(!confirm(T('¿Quitar el boletín de este dispositivo? Podrás volver a cargarlo cuando quieras.','Treure el butlletí d\'aquest dispositiu? Podràs tornar-lo a carregar quan vulguis.')))return;
+    try{localStorage.removeItem(KEY)}catch(e){}
+    render(el);
+  };
+}
+window.renderBoletinView=function(el){render(el)};
+})();
+</script>
+<style id="fase65-boletin-css">
+.bl{--bl-ink:#1f3a30;--bl-tx:#2c3e50;--bl-mut:#6b5e41;--bl-line:#d8cba9;--bl-gold:#c9b896;--bl-bg:#fbf9f5;--bl-card:#fff;--bl-ok:#2f6b4f;--bl-proc:#8a6d2f;--bl-no:#8c3b3b;max-width:920px;margin:0 auto;padding:28px 20px 64px;color:var(--bl-tx);font-size:16px;line-height:1.6;text-align:left}
+html[data-theme="dark"] .bl{--bl-ink:#e8dfc9;--bl-tx:#e6e2d8;--bl-mut:#b3a888;--bl-line:#4a4332;--bl-gold:#8a7a52;--bl-bg:#1d1b17;--bl-card:#25221c;--bl-ok:#7fc4a0;--bl-proc:#d7b86a;--bl-no:#e08a8a}
+.bl-head{padding-bottom:18px;border-bottom:1px solid var(--bl-gold);margin-bottom:22px}
+.bl-eye{margin:0 0 6px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--bl-mut);font-weight:600}
+.bl h2{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:clamp(2rem,5vw,2.8rem);line-height:1.1;color:var(--bl-ink)}
+.bl-sub{margin:10px 0 0;font-size:15px;color:var(--bl-mut)}
+.bl-sub2{margin-top:2px}
+.bl-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.bl-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:transparent;color:var(--bl-ink);border:1px solid var(--bl-gold);border-radius:999px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.bl-btn:hover{background:rgba(201,184,150,.22)}
+.bl-main{background:#1f3a30;color:#fff;border-color:#1f3a30}
+.bl-main:hover{background:#2a4a3d}
+.bl-quiet{border-color:transparent;color:var(--bl-mut);text-decoration:underline;text-underline-offset:3px}
+.bl-btn:focus-visible,.bl-mod summary:focus-visible{outline:3px solid var(--bl-ink);outline-offset:2px}
+.bl-aviso{margin:0 0 22px;padding:14px 18px;border-left:3px solid var(--bl-gold);background:rgba(201,184,150,.16);font-size:15px}
+.bl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 28px;border:1px solid var(--bl-line);border-radius:14px;background:var(--bl-card);overflow:hidden}
+.bl-stats>div{padding:16px 18px;border-left:1px solid var(--bl-line)}
+.bl-stats>div:first-child{border-left:0}
+.bl-stats dt{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--bl-mut);font-weight:600}
+.bl-stats dd{margin:2px 0 0}
+.bl-stats dd:nth-of-type(1){font-family:'Cormorant Garamond',Georgia,serif;font-size:2.4rem;line-height:1.1;color:var(--bl-ink);font-weight:600}
+.bl-s2{font-size:13px;color:var(--bl-mut)}
+.bl-mods{display:grid;gap:12px}
+.bl-mod{background:var(--bl-card);border:1px solid var(--bl-line);border-radius:14px}
+.bl-mod summary{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:6px 14px;min-height:56px;padding:12px 18px;cursor:pointer;list-style:none}
+.bl-mod summary::-webkit-details-marker{display:none}
+.bl-mod summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--bl-mut);border-bottom:2px solid var(--bl-mut);transform:rotate(45deg);margin-left:4px;transition:transform .15s}
+.bl-mod[open] summary::after{transform:rotate(-135deg)}
+.bl-mc{font-size:12px;letter-spacing:.14em;color:var(--bl-mut);font-weight:600}
+.bl-mn{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.35rem;font-weight:600;color:var(--bl-ink);line-height:1.2}
+.bl-mh{font-size:13px;color:var(--bl-mut);white-space:nowrap}
+.bl-body{padding:4px 18px 18px;border-top:1px solid var(--bl-line)}
+.bl-prog{display:flex;align-items:center;gap:14px;margin:14px 0 8px;flex-wrap:wrap}
+.bl-prog p{margin:0;font-size:13px;color:var(--bl-mut)}
+.bl-seg{display:flex;gap:3px;flex:0 0 180px}
+.bl-seg i{flex:1;height:6px;border-radius:3px;background:var(--bl-line)}
+.bl-seg i.bl-ok{background:var(--bl-ok)}.bl-seg i.bl-proc{background:var(--bl-proc)}.bl-seg i.bl-no{background:var(--bl-no)}
+.bl-ras{list-style:none;margin:0;padding:0}
+.bl-ra{display:grid;grid-template-columns:44px 1fr auto;gap:4px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--bl-line)}
+.bl-ra:first-child{border-top:0}
+.bl-rc{font-size:12px;letter-spacing:.1em;font-weight:600;color:var(--bl-mut)}
+.bl-rt{font-size:15px}
+.bl-chip{display:inline-block;padding:2px 11px;border:1px solid var(--bl-line);border-radius:999px;font-size:12.5px;line-height:1.7;white-space:nowrap;color:var(--bl-mut)}
+.bl-chip b{font-weight:700;margin-left:3px}
+.bl-chip.bl-ok{color:var(--bl-ok);border-color:var(--bl-ok)}
+.bl-chip.bl-proc{color:var(--bl-proc);border-color:var(--bl-proc)}
+.bl-chip.bl-no{color:var(--bl-no);border-color:var(--bl-no)}
+.bl-chip.bl-none{border-style:dashed;opacity:.8}
+.bl-em{margin:12px 0 0;font-size:14px;color:var(--bl-mut)}
+.bl-nt{margin-top:14px;padding:12px 16px;border-left:3px solid var(--bl-gold);background:rgba(201,184,150,.14)}
+.bl-nt h4{margin:0 0 4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--bl-mut)}
+.bl-nt p{margin:2px 0;font-size:14.5px}
+.bl-foot{margin-top:30px;padding-top:16px;border-top:1px solid var(--bl-gold);font-size:14px;color:var(--bl-mut)}
+.bl-foot h3{margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.bl-foot p{margin:4px 0}
+.bl-small{font-size:14px;color:var(--bl-mut)}
+.bl-empty{padding:32px 24px;border:1px dashed var(--bl-gold);border-radius:14px;background:var(--bl-card);max-width:560px}
+.bl-empty p{margin:0 0 10px}
+.bl-err{margin:12px 0 0;color:var(--bl-no);font-size:14px}
+@media(max-width:700px){
+ .bl{padding:20px 14px 56px}
+ .bl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bl-stats>div:nth-child(3){border-left:0}
+ .bl-stats>div:nth-child(n+3){border-top:1px solid var(--bl-line)}
+ .bl-mod summary{grid-template-columns:1fr auto;gap:4px 12px}
+ .bl-mc{grid-column:1}.bl-mn{grid-column:1/-1;grid-row:2}.bl-mh{grid-column:2;grid-row:1;justify-self:end}
+ .bl-mod summary .bl-chip{grid-column:1;grid-row:3;justify-self:start}
+ .bl-mod summary::after{grid-column:2;grid-row:3;justify-self:end}
+ .bl-ra{grid-template-columns:40px 1fr}
+ .bl-ra .bl-chip{grid-column:2;justify-self:start}
+ .bl-seg{flex-basis:100%}
+}
+@media print{.bl-act{display:none}.bl-mod{break-inside:avoid}}
+</style>
