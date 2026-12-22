@@ -26973,7 +26973,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.83 · Fase 65';
+ window.__APP_VER='v0.84 · Fase 66';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -30350,7 +30350,7 @@ function T(es,ca){return CA?ca:es}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function str(v,n){return typeof v==='string'?v.slice(0,n||200):''}
 function num(v){v=parseInt(v,10);return isFinite(v)&&v>=0&&v<100000?v:0}
-function code(v){return /^(PQ|PDT|NA|A\d{1,2}|EP\d{1,2})$/.test(v)?v:null}
+function code(v){return /^(PQ|PDT|NA|REC|CV5?|A\d{1,2}|EP\d{1,2})$/.test(v)?v:null}
 /* Solo se guarda lo imprescindible: sin DNI ni identificador de alumno. */
 function clean(d){
   if(!d||d.v!==1||d.tipo!=='boletin'||!Array.isArray(d.mods)||!d.mods.length||d.mods.length>40)return null;
@@ -30371,6 +30371,8 @@ function st(q){
   var m=/^([A-Z]+)(\d*)$/.exec(q), c=m[1], n=m[2];
   if(c==='A')return {k:'ok',l:T('Alcanzado','Assolit'),n:n};
   if(c==='EP')return {k:'proc',l:T('En proceso','En procés'),n:n};
+  if(c==='CV')return {k:'ok',l:T('Convalidado','Convalidat'),n:n};
+  if(c==='REC')return {k:'ok',l:T('Reconocido','Reconegut'),n:''};
   if(c==='NA')return {k:'no',l:T('No alcanzado','No assolit'),n:''};
   if(c==='PQ')return {k:'pq',l:T('Pendiente de calificar','Pendent de qualificar'),n:''};
   return {k:'pdt',l:T('Pendiente de iniciar','Pendent d\'iniciar'),n:''};
@@ -30398,13 +30400,79 @@ function modHTML(m,i){
    +'<div class="bl-body"><div class="bl-prog">'+seg(m.ras)+'<p>'+esc(done+' '+T('de','de')+' '+m.ras.length+' '+T('resultados con valoración','resultats amb valoració'))+'</p></div>'
    +'<ul class="bl-ras">'+rows+'</ul>'+emp+nt+'</div></details>';
 }
+
+/* ---------- Lectura del PDF del boletín (todo en el dispositivo) ---------- */
+var PDFJS_V='3.11.174', pdfP=null;
+function loadPdfjs(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  if(pdfP)return pdfP;
+  pdfP=new Promise(function(res,rej){
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@'+PDFJS_V+'/build/pdf.min.js';
+    s.onload=function(){if(!window.pdfjsLib){pdfP=null;return rej(new Error('lector'))}window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@'+PDFJS_V+'/build/pdf.worker.min.js';res(window.pdfjsLib)};
+    s.onerror=function(){pdfP=null;rej(new Error('lector'))};
+    document.head.appendChild(s);
+  });
+  return pdfP;
+}
+async function pdfRows(buf){
+  var lib=await loadPdfjs(), doc=await lib.getDocument({data:buf,isEvalSupported:false}).promise, out=[];
+  for(var p=1;p<=Math.min(doc.numPages,12);p++){
+    var tc=await (await doc.getPage(p)).getTextContent(), rows=[];
+    tc.items.forEach(function(it){
+      if(!it.str||!it.str.trim())return;
+      var y=it.transform[5], x=it.transform[4], r=null;
+      for(var i=0;i<rows.length;i++){if(Math.abs(rows[i].y-y)<2.5){r=rows[i];break}}
+      if(!r){r={y:y,it:[]};rows.push(r)}
+      r.it.push({x:x,s:it.str.trim()});
+    });
+    rows.sort(function(a,b){return b.y-a.y});
+    rows.forEach(function(r){r.it.sort(function(a,b){return a.x-b.x});out.push(r.it.map(function(i){return i.s}))});
+  }
+  return out;
+}
+var MESES={gener:1,febrer:2,'març':3,abril:4,maig:5,juny:6,juliol:7,agost:8,setembre:9,octubre:10,novembre:11,desembre:12,enero:1,febrero:2,marzo:3,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,noviembre:11,diciembre:12};
+function titulo(s){return s.toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()})}
+/* Solo se extraen calificaciones y datos de curso. El DNI y el identificador de alumno no se leen ni se guardan. */
+function parsePdf(L){
+  var T=L.map(function(a){return a.join(' ').replace(/\s+/g,' ').trim()});
+  var d={v:1,tipo:'boletin',mods:[]}, cur=null, i, m;
+  var row=/^(\d{4}_[A-Z0-9]+(?:_\d{2}(?:RA|EM))?)\s+(.*?)\s+(MP|RA|EM)((?:\s+\d+)?)((?:\s+(?:PQ|PDT|EP\d+|A\d+|NA|CV5?|REC))*)$/;
+  for(i=0;i<T.length;i++){
+    if(m=/Curs acad[eè]mic\s+(\d{4}\/\d{4})/.exec(T[i]))d.curso=m[1];
+    if(m=/qualificacions de\s+(\d+)\S*\s+Avaluaci/i.exec(T[i]))d.evaluacion=m[1]+'.ª evaluación';
+    if(/^Codi del centre/.test(T[i])&&L[i+1]){d.centro=L[i+1][1]||'';var dm=/(\d{1,2})\s+de\s+(\S+)\s+de\s+(\d{4})/.exec(T[i+1]);if(dm&&MESES[dm[2].toLowerCase()])d.fecha=dm[3]+'-'+('0'+MESES[dm[2].toLowerCase()]).slice(-2)+'-'+('0'+dm[1]).slice(-2)}
+    if(/^CFPS?\s+\w+\s+/.test(T[i])&&!d.ensenanza){
+      var nm=T[i].replace(/^CFPS?\s+\w+\s+/,'').replace(/´/g,"'"), nx=L[i+1]||[];
+      var niv=nx.filter(function(s){return /^\d[rnt]$/.test(s)})[0]||'', gr=nx.filter(function(s){return /^(CFGS|CFGM|CFPB)/.test(s)})[0]||'', ley=nx.filter(function(s){return /^LO[A-Z]+$/.test(s)})[0]||'';
+      d.ensenanza=nm+((gr||ley)?' ('+[gr.split(' ')[0],ley].filter(Boolean).join(', ')+')':''); d.nivel=niv; d.grupo=gr.split(' ').slice(-1)[0]||'';
+    }
+    if(!d.alumno&&/^Nom i cognoms\b/.test(T[i])&&/Identificador/.test(T[i])&&L[i+1])d.alumno=titulo(L[i+1][0]||'');
+    if(m=row.exec(T[i])){
+      var typ=m[3], qs=(m[5]||'').trim().split(/\s+/).filter(Boolean), q=qs.length?qs[qs.length-1]:null, h=parseInt((m[4]||'').trim(),10)||0;
+      if(typ==='MP'){cur={code:m[1].split('_')[0],name:m[2].trim(),h:h,q1:q,em:null,ras:[],nota:[]};d.mods.push(cur)}
+      else if(cur&&typ==='EM')cur.em={h:h,q1:q};
+      else if(cur&&typ==='RA')cur.ras.push({n:parseInt(m[1].slice(-4,-2),10),t:m[2].trim(),q1:q});
+    }
+  }
+  var inObs=false, om=null;
+  for(i=0;i<T.length;i++){
+    if(/^Observacions de m[oò]duls professionals/.test(T[i])){inObs=true;continue}
+    if(/^Signatura del/.test(T[i])){inObs=false;for(var k=i+1;k<T.length&&k<i+4;k++){if(/^Nom i cognoms:/.test(T[k])&&T[k+1]){d.tutor=T[k+1];break}}continue}
+    if(!inObs)continue;
+    var hit=d.mods.filter(function(x){return x.name===T[i]})[0];
+    if(hit){om=hit;continue}
+    if(om&&/^RA\d+\s*:/.test(T[i]))om.nota.push(T[i].replace(/^(RA\d+)\s*:/,'$1:'));
+  }
+  return d;
+}
 function render(el){
   var d=load();
   if(!d){
     el.innerHTML='<section class="bl" aria-labelledby="blT"><header class="bl-head"><p class="bl-eye">'+esc(T('Calificaciones','Qualificacions'))+'</p><h2 id="blT">'+esc(T('Boletín de notas','Butlletí de notes'))+'</h2></header>'
-     +'<div class="bl-empty"><p>'+esc(T('Todavía no has cargado ningún boletín.','Encara no has carregat cap butlletí.'))+'</p><p class="bl-small">'+esc(T('Carga el archivo del boletín (.json) y aparecerá aquí ordenado por módulos. Los datos se guardan solo en este dispositivo y en tus copias de seguridad; no se publican en la web.','Carrega l\'arxiu del butlletí (.json) i apareixerà aquí ordenat per mòduls. Les dades es guarden només en aquest dispositiu i en les teves còpies de seguretat; no es publiquen al web.'))+'</p>'
-     +'<button type="button" class="bl-btn bl-main" id="blLoad">'+esc(T('Cargar boletín','Carregar butlletí'))+'</button><p class="bl-err" id="blErr" role="alert"></p></div>'
-     +'<input type="file" id="blFile" accept="application/json,.json" hidden></section>';
+     +'<div class="bl-empty"><p>'+esc(T('Todavía no has cargado ningún boletín.','Encara no has carregat cap butlletí.'))+'</p><p class="bl-small">'+esc(T('Carga el PDF del boletín y aparecerá aquí ordenado por módulos. El PDF se lee en tu dispositivo, no se sube a ningún sitio. Las notas se guardan solo aquí y en tus copias de seguridad; no se publican en la web.','Carrega el PDF del butlletí i apareixerà aquí ordenat per mòduls. El PDF es llegeix al teu dispositiu, no es puja enlloc. Les notes es guarden només aquí i en les teves còpies de seguretat; no es publiquen al web.'))+'</p>'
+     +'<button type="button" class="bl-btn bl-main" id="blLoad">'+esc(T('Cargar PDF del boletín','Carregar PDF del butlletí'))+'</button><p class="bl-err" id="blErr" role="alert"></p></div>'
+     +'<input type="file" id="blFile" accept="application/pdf,.pdf,application/json,.json" hidden></section>';
     wire(el);return;
   }
   var c=count(d), mq=d.mods.filter(function(m){return m.q1&&m.q1!=='PQ'&&m.q1!=='PDT'}).length, allPQ=d.mods.every(function(m){return m.q1==='PQ'});
@@ -30413,7 +30481,7 @@ function render(el){
    +'<header class="bl-head"><p class="bl-eye">'+esc((d.evaluacion||'')+(d.curso?' · '+T('Curso','Curs')+' '+d.curso:''))+'</p><h2 id="blT">'+esc(T('Boletín de calificaciones','Butlletí de qualificacions'))+'</h2>'
    +'<p class="bl-sub">'+esc([d.centro,[d.nivel,d.grupo].filter(Boolean).join(' · '),d.fecha?T('Sesión de evaluación del ','Sessió d\'avaluació del ')+fecha(d.fecha):''].filter(Boolean).join('  ·  '))+'</p>'
    +(d.ensenanza?'<p class="bl-sub bl-sub2">'+esc(d.ensenanza)+'</p>':'')
-   +'<div class="bl-act"><button type="button" class="bl-btn" id="blLoad">'+esc(T('Cargar otro boletín','Carregar un altre butlletí'))+'</button><button type="button" class="bl-btn bl-quiet" id="blDel">'+esc(T('Quitar boletín','Treure butlletí'))+'</button></div></header>'
+   +'<div class="bl-act"><button type="button" class="bl-btn" id="blLoad">'+esc(T('Cargar otro PDF','Carregar un altre PDF'))+'</button><button type="button" class="bl-btn bl-quiet" id="blDel">'+esc(T('Quitar boletín','Treure butlletí'))+'</button></div></header>'
    +aviso
    +'<dl class="bl-stats"><div><dt>'+esc(T('Módulos','Mòduls'))+'</dt><dd>'+d.mods.length+'</dd><dd class="bl-s2">'+esc(mq+' '+T('con nota final','amb nota final'))+'</dd></div>'
    +'<div><dt>'+esc(T('Alcanzados','Assolits'))+'</dt><dd>'+c.ok+'</dd><dd class="bl-s2">'+esc(T('de','de')+' '+c.t+' RA')+'</dd></div>'
@@ -30422,25 +30490,39 @@ function render(el){
    +'<div class="bl-mods">'+d.mods.map(modHTML).join('')+'</div>'
    +'<footer class="bl-foot"><h3>'+esc(T('Leyenda','Llegenda'))+'</h3><p><b>RA</b>: '+esc(T('resultado de aprendizaje','resultat d\'aprenentatge'))+'. <b>'+esc(T('Alcanzado','Assolit'))+'</b> (A7: '+esc(T('alcanzado con un 7','assolit amb un 7'))+'). <b>'+esc(T('En proceso','En procés'))+'</b> (EP9: '+esc(T('en proceso, nota provisional 9','en procés, nota provisional 9'))+'). <b>'+esc(T('No alcanzado','No assolit'))+'</b> (NA). <b>'+esc(T('Pendiente de calificar','Pendent de qualificar'))+'</b> (PQ). <b>'+esc(T('Pendiente de iniciar','Pendent d\'iniciar'))+'</b> (PDT).</p>'
    +(d.tutor?'<p class="bl-small">'+esc(T('Tutor del grupo','Tutor del grup'))+': '+esc(d.tutor)+'</p>':'')+'</footer>'
-   +'<input type="file" id="blFile" accept="application/json,.json" hidden></section>';
+   +'<input type="file" id="blFile" accept="application/pdf,.pdf,application/json,.json" hidden></section>';
   wire(el);
 }
 function wire(el){
   var f=el.querySelector('#blFile'), b=el.querySelector('#blLoad'), x=el.querySelector('#blDel'), er=el.querySelector('#blErr');
   function err(m){if(er)er.textContent=m;else alert(m)}
   if(b&&f)b.onclick=function(){f.click()};
+  function guardar(d){
+    if(!d||!d.mods||!d.mods.length){err(T('No he encontrado calificaciones en este archivo.','No he trobat qualificacions en aquest arxiu.'));return}
+    d=clean(d);
+    if(!d){err(T('Este archivo no tiene el formato de un boletín.','Aquest arxiu no té el format d\'un butlletí.'));return}
+    try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){err(T('No se ha podido guardar el boletín en este dispositivo.','No s\'ha pogut desar el butlletí en aquest dispositiu.'));return}
+    render(el);
+  }
   if(f)f.onchange=function(){
     var file=f.files&&f.files[0]; if(!file)return;
-    if(file.size>400000){err(T('El archivo es demasiado grande para ser un boletín.','L\'arxiu és massa gran per ser un butlletí.'));f.value='';return}
+    var esPdf=/\.pdf$/i.test(file.name)||file.type==='application/pdf';
+    if(file.size>(esPdf?15000000:400000)){err(T('El archivo es demasiado grande para ser un boletín.','L\'arxiu és massa gran per ser un butlletí.'));f.value='';return}
     var r=new FileReader();
-    r.onload=function(){
-      var d=null; try{d=clean(JSON.parse(r.result))}catch(e){}
-      if(!d){err(T('Este archivo no tiene el formato de un boletín.','Aquest arxiu no té el format d\'un butlletí.'));f.value='';return}
-      try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){err(T('No se ha podido guardar el boletín en este dispositivo.','No s\'ha pogut desar el butlletí en aquest dispositiu.'));return}
-      render(el);
-    };
-    r.onerror=function(){err(T('No se ha podido leer el archivo.','No s\'ha pogut llegir l\'arxiu.'))};
-    r.readAsText(file);
+    if(esPdf){
+      if(er)er.textContent=T('Leyendo el PDF...','Llegint el PDF...');
+      r.onload=function(){
+        pdfRows(new Uint8Array(r.result)).then(function(L){var d=null;try{d=parsePdf(L)}catch(e){}guardar(d)})
+        .catch(function(){err(T('No se ha podido leer el PDF. Hace falta conexión la primera vez para cargar el lector.','No s\'ha pogut llegir el PDF. Cal connexió la primera vegada per carregar el lector.'))});
+      };
+      r.onerror=function(){err(T('No se ha podido leer el archivo.','No s\'ha pogut llegir l\'arxiu.'))};
+      r.readAsArrayBuffer(file);
+    }else{
+      r.onload=function(){var d=null;try{d=JSON.parse(r.result)}catch(e){}guardar(d)};
+      r.onerror=function(){err(T('No se ha podido leer el archivo.','No s\'ha pogut llegir l\'arxiu.'))};
+      r.readAsText(file);
+    }
+    f.value='';
   };
   if(x)x.onclick=function(){
     if(!confirm(T('¿Quitar el boletín de este dispositivo? Podrás volver a cargarlo cuando quieras.','Treure el butlletí d\'aquest dispositiu? Podràs tornar-lo a carregar quan vulguis.')))return;
