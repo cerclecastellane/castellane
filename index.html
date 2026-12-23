@@ -26973,7 +26973,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.84 · Fase 66';
+ window.__APP_VER='v0.85 · Fase 67';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -30466,12 +30466,39 @@ function parsePdf(L){
   }
   return d;
 }
+
+/* ---------- Estado de sincronización (usa la sincronización que ya tiene la app) ---------- */
+function syncInfo(){
+  var s=null; try{s=window.syncEstado&&window.syncEstado()}catch(e){}
+  if(!s||!s.configurado)return {k:'off',t:T('Solo en este dispositivo','Només en aquest dispositiu'),a:false};
+  if(!s.conectado)return {k:'off',t:T('Solo en este dispositivo. Inicia sesión para sincronizarlo.','Només en aquest dispositiu. Inicia sessió per sincronitzar-lo.'),a:true};
+  if(s.msg&&/no se pudo/i.test(s.msg))return {k:'err',t:T('No se ha podido sincronizar. Se reintentará solo.','No s\'ha pogut sincronitzar. Es tornarà a provar sol.'),a:false};
+  if(s.pendientes>0)return {k:'wait',t:T('Sincronizando con tu cuenta...','Sincronitzant amb el teu compte...'),a:false};
+  var w='';
+  if(s.ultima){var m=Math.max(0,Math.round((Date.now()-new Date(s.ultima).getTime())/60000));w=' · '+(m<1?T('ahora mismo','ara mateix'):m<60?T('hace '+m+' min','fa '+m+' min'):T('hace '+Math.round(m/60)+' h','fa '+Math.round(m/60)+' h'))}
+  return {k:'ok',t:T('Sincronizado con tu cuenta','Sincronitzat amb el teu compte')+w,a:false};
+}
+function syncHTML(){
+  var s=syncInfo();
+  return '<p class="bl-sync bl-sy-'+s.k+'" id="blSync" role="status"><i aria-hidden="true"></i><span>'+esc(s.t)+'</span>'+(s.a?' <button type="button" class="bl-link" id="blSyncGo">'+esc(T('Iniciar sesión','Iniciar sessió'))+'</button>':'')+'</p>';
+}
+var syTimer=null;
+function syncWire(el){
+  var go=el.querySelector('#blSyncGo'); if(go)go.onclick=function(){if(window.openSync)window.openSync()};
+  if(syTimer)clearInterval(syTimer);
+  syTimer=setInterval(function(){
+    var p=document.getElementById('blSync');
+    if(!p){clearInterval(syTimer);syTimer=null;return}
+    var h=syncHTML(), d=document.createElement('div'); d.innerHTML=h;
+    var n=d.firstChild; if(p.outerHTML!==n.outerHTML){p.replaceWith(n);syncWire(el)}
+  },5000);
+}
 function render(el){
   var d=load();
   if(!d){
     el.innerHTML='<section class="bl" aria-labelledby="blT"><header class="bl-head"><p class="bl-eye">'+esc(T('Calificaciones','Qualificacions'))+'</p><h2 id="blT">'+esc(T('Boletín de notas','Butlletí de notes'))+'</h2></header>'
      +'<div class="bl-empty"><p>'+esc(T('Todavía no has cargado ningún boletín.','Encara no has carregat cap butlletí.'))+'</p><p class="bl-small">'+esc(T('Carga el PDF del boletín y aparecerá aquí ordenado por módulos. El PDF se lee en tu dispositivo, no se sube a ningún sitio. Las notas se guardan solo aquí y en tus copias de seguridad; no se publican en la web.','Carrega el PDF del butlletí i apareixerà aquí ordenat per mòduls. El PDF es llegeix al teu dispositiu, no es puja enlloc. Les notes es guarden només aquí i en les teves còpies de seguretat; no es publiquen al web.'))+'</p>'
-     +'<button type="button" class="bl-btn bl-main" id="blLoad">'+esc(T('Cargar PDF del boletín','Carregar PDF del butlletí'))+'</button><p class="bl-err" id="blErr" role="alert"></p></div>'
+     +syncHTML()+'<button type="button" class="bl-btn bl-main" id="blLoad">'+esc(T('Cargar PDF del boletín','Carregar PDF del butlletí'))+'</button><p class="bl-err" id="blErr" role="alert"></p></div>'
      +'<input type="file" id="blFile" accept="application/pdf,.pdf,application/json,.json" hidden></section>';
     wire(el);return;
   }
@@ -30480,7 +30507,7 @@ function render(el){
   el.innerHTML='<section class="bl" aria-labelledby="blT">'
    +'<header class="bl-head"><p class="bl-eye">'+esc((d.evaluacion||'')+(d.curso?' · '+T('Curso','Curs')+' '+d.curso:''))+'</p><h2 id="blT">'+esc(T('Boletín de calificaciones','Butlletí de qualificacions'))+'</h2>'
    +'<p class="bl-sub">'+esc([d.centro,[d.nivel,d.grupo].filter(Boolean).join(' · '),d.fecha?T('Sesión de evaluación del ','Sessió d\'avaluació del ')+fecha(d.fecha):''].filter(Boolean).join('  ·  '))+'</p>'
-   +(d.ensenanza?'<p class="bl-sub bl-sub2">'+esc(d.ensenanza)+'</p>':'')
+   +(d.ensenanza?'<p class="bl-sub bl-sub2">'+esc(d.ensenanza)+'</p>':'')+syncHTML()
    +'<div class="bl-act"><button type="button" class="bl-btn" id="blLoad">'+esc(T('Cargar otro PDF','Carregar un altre PDF'))+'</button><button type="button" class="bl-btn bl-quiet" id="blDel">'+esc(T('Quitar boletín','Treure butlletí'))+'</button></div></header>'
    +aviso
    +'<dl class="bl-stats"><div><dt>'+esc(T('Módulos','Mòduls'))+'</dt><dd>'+d.mods.length+'</dd><dd class="bl-s2">'+esc(mq+' '+T('con nota final','amb nota final'))+'</dd></div>'
@@ -30494,6 +30521,7 @@ function render(el){
   wire(el);
 }
 function wire(el){
+  syncWire(el);
   var f=el.querySelector('#blFile'), b=el.querySelector('#blLoad'), x=el.querySelector('#blDel'), er=el.querySelector('#blErr');
   function err(m){if(er)er.textContent=m;else alert(m)}
   if(b&&f)b.onclick=function(){f.click()};
@@ -30606,5 +30634,12 @@ html[data-theme="dark"] .bl{--bl-ink:#e8dfc9;--bl-tx:#e6e2d8;--bl-mut:#b3a888;--
  .bl-ra .bl-chip{grid-column:2;justify-self:start}
  .bl-seg{flex-basis:100%}
 }
-@media print{.bl-act{display:none}.bl-mod{break-inside:avoid}}
+
+.bl-sync{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 0;font-size:13.5px;color:var(--bl-mut)}
+.bl-sync i{width:8px;height:8px;border-radius:50%;background:var(--bl-mut);flex:none}
+.bl-sy-ok i{background:var(--bl-ok)}.bl-sy-wait i{background:var(--bl-proc)}.bl-sy-err i{background:var(--bl-no)}
+.bl-link{min-height:44px;padding:0 4px;background:none;border:0;color:var(--bl-ink);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.bl-link:focus-visible{outline:3px solid var(--bl-ink);outline-offset:2px}
+.bl-empty .bl-sync{margin:0 0 16px}
+@media print{.bl-sync{display:none}.bl-act{display:none}.bl-mod{break-inside:avoid}}
 </style>
