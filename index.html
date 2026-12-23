@@ -19728,10 +19728,20 @@ function tick(){
  $('acProgress').value=Math.min(100,Math.max(0,100-remaining()/((focus.mode==='rest'?focus.rest:focus.minutes)*600)));
 }
 // Import uses the existing authenticated Moodle session. No second credential store.
+function relTime(ts){const m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<1?'ahora mismo':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' d'}
+function mdlStatusText(){
+ const sync=R(keys.sync,{}),connected=typeof moodleToken!=='undefined'&&!!moodleToken;
+ if(state.syncing)return 'Sincronizando con Moodle…';
+ const last=sync.at?relTime(sync.at):'';
+ if(!connected)return 'Sin sesión de Moodle en esta pestaña. '+(last?'Última importación '+last+'.':'Todavía sin importaciones.');
+ if(!sync.at)return 'Conectado con Moodle. Todavía sin importaciones.';
+ if(state.error)return 'Sincronizado '+last+', con avisos. Revisa el mensaje de abajo.';
+ return 'Moodle sincronizado '+last+(sync.added||sync.updated?' · '+(sync.added||0)+' nuevos, '+(sync.updated||0)+' actualizados':'')+'.';
+}
 function moodleView(){
  const sync=R(keys.sync,{}),connected=typeof moodleToken!=='undefined'&&!!moodleToken;
  return head('Sincronización con Moodle','Tareas, exámenes y eventos con fechas locales y sin duplicados.')+
- `<div class="ac-grid"><section class="ac-panel"><h2>Conexión del centro</h2><p>${connected?'Hay una sesión de Moodle disponible en esta pestaña.':'Conecta desde el acceso de Moodle de la aplicación. No necesitas introducir aquí ninguna contraseña ni token.'}</p><div class="ac-actions"><button class="primary" data-action="sync" ${state.syncing?'disabled':''}>${state.syncing?'Sincronizando…':'Sincronizar ahora'}</button><button data-action="view" data-view="moodle">Abrir acceso Moodle</button></div><p class="ac-meta">${sync.at?'Última importación: '+E(new Date(sync.at).toLocaleString((window.__mpLoc||'es-ES'))):'Todavía sin importaciones.'}</p><p class="ac-meta">La conexión directa depende de los permisos del centro y de CORS. Si está bloqueada, usa el archivo .ics de la derecha. Nunca se eliminan registros por una respuesta incompleta.</p><label><span><input type="checkbox" id="acAutoSync" style="width:20px;min-height:20px" data-change="auto" ${sync.auto?'checked':''}> Actualizar cada 10 minutos mientras la app esté abierta</span></label></section>
+ `<div class="ac-grid"><section class="ac-panel"><h2>Conexión del centro</h2><p>${connected?'Hay una sesión de Moodle disponible en esta pestaña.':'Conecta desde el acceso de Moodle de la aplicación. No necesitas introducir aquí ninguna contraseña ni token.'}</p><div class="ac-actions"><button class="primary" data-action="sync" ${state.syncing?'disabled':''}>${state.syncing?'Sincronizando…':'Sincronizar ahora'}</button><button data-action="view" data-view="moodle">Abrir acceso Moodle</button></div><p class="ac-meta" id="acMdlStatus" role="status"${sync.at?' title="'+E(new Date(sync.at).toLocaleString((window.__mpLoc||'es-ES')))+'"':''}>${E(mdlStatusText())}</p><p class="ac-meta">La conexión directa depende de los permisos del centro y de CORS. Si está bloqueada, usa el archivo .ics de la derecha. Nunca se eliminan registros por una respuesta incompleta.</p><label><span><input type="checkbox" id="acAutoSync" style="width:20px;min-height:20px" data-change="auto" ${sync.auto?'checked':''}> Actualizar sola cada 10 minutos, al abrir la app y al volver a ella</span></label></section>
  <section class="ac-panel"><h2>Importar calendario .ics</h2><p>En Moodle, exporta tu calendario con todos los eventos. Selecciona el archivo y revisa las fechas antes de importarlo.</p><label>Archivo de Moodle<input id="acIcsFile" type="file" accept=".ics,text/calendar"></label><p class="ac-meta">Máximo 5 MB. Admite eventos con y sin hora. La misma UID actualiza el registro y conserva su estado.</p></section></div>
  ${state.message?`<p class="ac-alert ${state.error?'error':''}" role="status">${E(state.message)}</p>`:''}${state.preview.length?`<section class="ac-panel"><h2>Vista previa · ${state.preview.length} registros</h2><div class="ac-actions"><button class="primary" data-action="import">Importar ${state.preview.length} registros</button><button data-action="dismissimport">Cancelar</button></div>${state.preview.slice(0,100).map(t=>row(t,false)).join('')}${state.preview.length>100?'<p>Se muestran los primeros 100; se importarán todos.</p>':''}</section>`:''}`;
 }
@@ -19816,7 +19826,7 @@ async function syncMoodle(){
     if(pageNo===39)warnings.push('Calendario: se alcanzó el límite de 4.000 eventos; no se ha borrado ningún registro.');
    }
   }catch(e){warnings.push('Calendario: '+e.message)}
-  for(const c of cs){
+  const doCourse=async c=>{
    try{
     const r=await call('mod_assign_get_assignments',{'courseids[0]':c.id});
     if(!Array.isArray(r.courses))throw Error('No hay una respuesta válida de tareas');successful++;
@@ -19827,7 +19837,8 @@ async function syncMoodle(){
     if(!Array.isArray(r.quizzes))throw Error('No hay una respuesta válida de exámenes');successful++;
     r.quizzes.forEach(q=>{const at=q.timeclose||q.timeopen;if(at)all.push({title:q.name||'Examen de Moodle',...localTs(at),course:cname(c),type:'examen',note:q.timeclose?'Fecha de cierre del cuestionario':'Fecha de apertura del cuestionario',sourceUid:'moodle:quiz:'+q.id,source:'moodle'})});
    }catch(e){warnings.push('Exámenes de '+(c.shortname||c.fullname)+': '+e.message)}
-  }
+  };
+  for(let i=0;i<cs.length;i+=4)await Promise.all(cs.slice(i,i+4).map(doCourse));
   if(!successful)throw Error(warnings.join(' · ')||'No se ha podido consultar Moodle.');
   const byId=new Map();all.forEach(t=>byId.set(t.sourceUid,{...byId.get(t.sourceUid),...t}));
   const unique=[...byId.values()],result=mergeImport(unique);
@@ -19968,9 +19979,14 @@ function initAcademic(){
 }
 const originalShow=showApp;
 window.showApp=function(){originalShow();focus=R(keys.focus,focus);setView(window.__dawInitialView||'myday')};
+window.__acEntries=function(){try{return entries()}catch(e){return []}};
 window.addEventListener('load',initAcademic);
 setInterval(()=>{try{tick()}catch(e){if($('acFocusStatus'))$('acFocusStatus').textContent=e.message}},500);
 setInterval(()=>{if(!document.hidden&&R(keys.sync,{}).auto&&typeof moodleToken!=='undefined'&&moodleToken)syncMoodle()},600000);
+function autoMoodle(gap){try{const c=R(keys.sync,{});if(document.hidden||!c.auto||state.syncing||typeof moodleToken==='undefined'||!moodleToken)return;if(Date.now()-(c.at||0)<gap)return;syncMoodle()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoMoodle(180000)});
+setTimeout(()=>autoMoodle(180000),6000);setTimeout(()=>autoMoodle(180000),30000);
+setInterval(()=>{const p=$('acMdlStatus');if(p&&!document.hidden){const x=mdlStatusText();if(p.textContent!==x)p.textContent=x}},30000);
 window.addEventListener('storage',e=>{if(e.key===keys.focus)focus=R(keys.focus,focus);if(e.key===UEV_KEY)uevData=null;if(e.key===ATT_KEY)attData=null;if(e.key===COURSE_DATA_KEY)courseData=null;if(!document.activeElement?.matches('input,textarea,select'))render()});
 })();
 
@@ -26973,7 +26989,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.85 · Fase 67';
+ window.__APP_VER='v0.86 · Fase 72';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -30366,6 +30382,30 @@ function clean(d){
   return o.mods.length?o:null;
 }
 function load(){try{return clean(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){return null}}
+/* Archivo de evaluaciones anteriores (clave aparte y aditiva: no toca daw_boletin) */
+var HKEY='daw_boletin_hist';
+function loadHist(){
+  var out=[]; try{var r=JSON.parse(localStorage.getItem(HKEY)||'[]'); if(Array.isArray(r))r.slice(0,6).forEach(function(x){var c=clean(x);if(c)out.push(c)})}catch(e){}
+  return out;
+}
+function saveHist(a){try{if(a.length)localStorage.setItem(HKEY,JSON.stringify(a.slice(-4)));else localStorage.removeItem(HKEY)}catch(e){}}
+function evKey(d){return (d.evaluacion||'')+'|'+(d.curso||'')}
+function archive(prev,next){
+  /* Si se carga otra evaluación, la anterior pasa al archivo; si es la misma, se sustituye. */
+  if(!prev||evKey(prev)===evKey(next))return;
+  var h=loadHist().filter(function(x){return evKey(x)!==evKey(prev)&&evKey(x)!==evKey(next)});
+  h.push(prev); saveHist(h);
+}
+function prevOf(d){
+  var h=loadHist().filter(function(x){return evKey(x)!==evKey(d)});
+  return h.length?h[h.length-1]:null;
+}
+function cmpMod(m,p){
+  if(!p)return null;
+  var pm=null; p.mods.forEach(function(x){if(x.code===m.code)pm=x}); if(!pm)return null;
+  var a=function(x){var o=0,n=0;x.ras.forEach(function(r){var k=st(r.q1).k;if(k==='ok')o++;if(k==='ok'||k==='proc'||k==='no')n++});return {ok:o,eva:n}};
+  var A=a(pm),B=a(m); return {p:pm,A:A,B:B,d:B.ok-A.ok};
+}
 function st(q){
   if(!q)return {k:'none',l:T('Sin evaluar','Sense avaluar'),n:''};
   var m=/^([A-Z]+)(\d*)$/.exec(q), c=m[1], n=m[2];
@@ -30388,7 +30428,96 @@ function count(d){
   d.mods.forEach(function(m){m.ras.forEach(function(r){var k=st(r.q1).k;c[k]++;c.t++})});
   return c;
 }
-function modHTML(m,i){
+
+/* ---------- Enlace con las entregas y exámenes de la app (Moodle y calendario) ---------- */
+var STOP={de:1,del:1,dels:1,les:1,els:1,la:1,las:1,los:1,el:1,per:1,para:1,amb:1,con:1,aplicada:0,i:1,y:1,al:1,als:1,a:1,en:1,sectors:0};
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function words(s){return norm(s).split(' ').filter(function(w){return w.length>=4&&!STOP[w]})}
+function score(modName,course){
+  var mn=norm(modName), cn=norm(course); if(!mn||!cn)return 0;
+  if(cn.indexOf(mn)>-1||(cn.length>=6&&mn.indexOf(cn)>-1))return 1;
+  var mw=words(modName); if(!mw.length)return 0;
+  var cw=words(course), hit=mw.filter(function(w){return cw.indexOf(w)>-1}).length;
+  return hit/mw.length>=0.6&&hit>=(mw.length>1?2:1)?hit/mw.length*0.9:0;
+}
+var LKEY='daw_boletin_enlaces';
+function loadLinks(){
+  var o={}; try{var r=JSON.parse(localStorage.getItem(LKEY)||'{}'); if(r&&typeof r==='object'&&!Array.isArray(r)){Object.keys(r).slice(0,300).forEach(function(k){var v=r[k]; if(k.length<=120&&typeof v==='string'&&/^([A-Za-z0-9_-]{1,12}|-)$/.test(v))o[k]=v})}}catch(e){}
+  return o;
+}
+function saveLinks(o){try{if(Object.keys(o).length)localStorage.setItem(LKEY,JSON.stringify(o));else localStorage.removeItem(LKEY)}catch(e){}}
+function agenda(d){
+  var list=[]; try{list=(window.__acEntries&&window.__acEntries())||[]}catch(e){}
+  var hoy=new Date(); hoy=hoy.getFullYear()+'-'+('0'+(hoy.getMonth()+1)).slice(-2)+'-'+('0'+hoy.getDate()).slice(-2);
+  var links=loadLinks(), by={}, cursos={};
+  d.mods.forEach(function(m,i){by[i]=[]});
+  list.forEach(function(e){
+    if(!e||e.done||!e.course||!/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')||['tarea','entrega','examen'].indexOf(e.type)<0)return;
+    var nc=norm(e.course); if(!nc)return;
+    var c=cursos[nc]; if(!c){
+      c=cursos[nc]={nc:nc,name:String(e.course),n:0,st:'none',idx:-1};
+      var lk=links[nc];
+      if(lk==='-')c.st='ignored';
+      else{
+        var mi=-1; if(lk){d.mods.forEach(function(m,i){if(m.code===lk)mi=i})}
+        if(mi>=0){c.st='manual';c.idx=mi;c.lk=lk}
+        else{
+          var best=-1,bs=0,tie=false;
+          d.mods.forEach(function(m,i){var s=score(m.name,e.course);if(s>bs){bs=s;best=i;tie=false}else if(s>0&&s===bs)tie=true});
+          if(best>=0&&!tie){c.st='auto';c.idx=best}
+        }
+      }
+    }
+    c.n++;
+    if(c.idx>=0)by[c.idx].push(e);
+  });
+  Object.keys(by).forEach(function(k){by[k].sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});by[k]={hoy:hoy,items:by[k]}});
+  return {by:by,cursos:Object.keys(cursos).map(function(k){return cursos[k]}),links:links};
+}
+function fchip(date,hoy){
+  var a=new Date(date+'T12:00:00'), b=new Date(hoy+'T12:00:00'), n=Math.round((a-b)/86400000);
+  var f=a.toLocaleDateString(LOC,{weekday:'short',day:'numeric',month:'short'});
+  return {f:f,n:n,r:n<0?T('vencida','vençuda'):n===0?T('hoy','avui'):n===1?T('mañana','demà'):T('en '+n+' días','d\'aquí a '+n+' dies')};
+}
+var TIPO={tarea:['Tarea','Tasca'],entrega:['Trabajo','Treball'],examen:['Examen','Examen']};
+function agendaHTML(ag){
+  if(!ag||!ag.items.length)return '';
+  var late=ag.items.filter(function(e){return e.date<ag.hoy}), up=ag.items.filter(function(e){return e.date>=ag.hoy}).slice(0,4);
+  var li=up.map(function(e){var c=fchip(e.date,ag.hoy),tp=TIPO[e.type]||['',''];return '<li class="bl-ag'+(e.type==='examen'?' bl-ex':'')+'"><span class="bl-ad">'+esc(c.f)+'</span><span class="bl-at">'+esc(e.title||e.text||'')+'</span><span class="bl-ak">'+esc(T(tp[0],tp[1]))+' · '+esc(c.r)+'</span></li>'}).join('');
+  return '<div class="bl-next"><h4>'+esc(T('Próximas fechas de este módulo','Properes dates d\'aquest mòdul'))+'</h4>'+(li?'<ul>'+li+'</ul>':'<p class="bl-small">'+esc(T('No hay fechas próximas.','No hi ha dates properes.'))+'</p>')
+   +(late.length?'<p class="bl-late">'+esc(late.length+' '+(late.length===1?T('pendiente vencida','pendent vençuda'):T('pendientes vencidas','pendents vençudes')))+'</p>':'')+'</div>';
+}
+
+function resumenCmp(d,pv){
+  if(!pv)return '';
+  var a=count(pv),b=count(d),dd=b.ok-a.ok;
+  var txt=T('Entre «'+(pv.evaluacion||'la anterior')+'» y esta evaluación pasas de '+a.ok+' a '+b.ok+' resultados de aprendizaje alcanzados'+(dd?(dd>0?' (+'+dd+')':' ('+dd+')'):'')+'. El detalle está dentro de cada módulo.',
+    'Entre «'+(pv.evaluacion||'l\'anterior')+'» i aquesta avaluació passes de '+a.ok+' a '+b.ok+' resultats d\'aprenentatge assolits'+(dd?(dd>0?' (+'+dd+')':' ('+dd+')'):'')+'. El detall és dins de cada mòdul.');
+  return '<aside class="bl-cmpg" aria-label="'+esc(T('Comparación con la evaluación anterior','Comparació amb l\'avaluació anterior'))+'"><p>'+esc(txt)+'</p><button type="button" class="bl-btn bl-quiet" id="blHistDel">'+esc(T('Borrar evaluaciones archivadas','Esborrar avaluacions arxivades'))+'</button></aside>';
+}
+function enlacesHTML(d,AG){
+  var cs=AG.cursos.filter(function(c){return c.st!=='auto'});
+  if(!cs.length&&!Object.keys(AG.links).length)return '';
+  var sin=cs.filter(function(c){return c.st==='none'}).length;
+  var sum=sin?T(sin+(sin===1?' curso de Moodle sin vincular':' cursos de Moodle sin vincular'),sin+(sin===1?' curs de Moodle sense vincular':' cursos de Moodle sense vincular')):T('Vínculos de cursos de Moodle','Vincles de cursos de Moodle');
+  var rows=cs.map(function(c){
+    var sel=c.st==='ignored'?'-':(c.st==='manual'?c.lk:'');
+    var opts='<option value=""'+(sel===''?' selected':'')+'>'+esc(c.st==='none'?T('Elige un módulo','Tria un mòdul'):T('Automático','Automàtic'))+'</option>'
+      +d.mods.map(function(m){return '<option value="'+esc(m.code)+'"'+(sel===m.code?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')
+      +'<option value="-"'+(sel==='-'?' selected':'')+'>'+esc(T('Ignorar este curso','Ignorar aquest curs'))+'</option>';
+    return '<li class="bl-lk-r"><label><span class="bl-lk-n">'+esc(c.name)+'</span><span class="bl-lk-c">'+esc(c.n+' '+(c.n===1?T('pendiente','pendent'):T('pendientes','pendents')))+'</span>'
+      +'<select data-nc="'+esc(c.nc)+'">'+opts+'</select></label></li>';
+  }).join('');
+  return '<details class="bl-lk"'+(sin?' open':'')+'><summary>'+esc(sum)+'</summary><p class="bl-small">'+esc(T('Elige a qué módulo pertenece cada curso para ver sus fechas dentro del boletín. Se guarda en tu cuenta.','Tria a quin mòdul pertany cada curs per veure\'n les dates dins del butlletí. Es desa al teu compte.'))+'</p><ul>'+(rows||'')+'</ul></details>';
+}
+function cmpHTML(m,pv){
+  var c=cmpMod(m,pv); if(!c)return '';
+  var dl=c.d>0?T('+'+c.d+' alcanzados más','+'+c.d+' assolits més'):(c.d<0?T(c.d+' alcanzados','' +c.d+' assolits'):T('sin cambios','sense canvis'));
+  var ra=[]; m.ras.forEach(function(r){var o=null;c.p.ras.forEach(function(x){if(x.n===r.n)o=x});if(o&&st(o.q1).k!==st(r.q1).k)ra.push('RA'+r.n+': '+st(o.q1).l+' → '+st(r.q1).l)});
+  return '<div class="bl-cmp"><h4>'+esc(T('Frente a la evaluación anterior','Respecte a l\'avaluació anterior'))+'</h4><p>'+esc((pv.evaluacion||T('Anterior','Anterior'))+': '+c.A.ok+' '+T('de','de')+' '+c.p.ras.length+' RA '+T('alcanzados','assolits')+'. '+T('Ahora','Ara')+': '+c.B.ok+' '+T('de','de')+' '+m.ras.length+' ('+dl+').')+'</p>'
+    +(ra.length?'<ul>'+ra.map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ul>':'')+'</div>';
+}
+function modHTML(m,i,ag,pv){
   var c={ok:0,proc:0,no:0,none:0};m.ras.forEach(function(r){c[st(r.q1).k]++});
   var done=c.ok+c.proc+c.no;
   var rows=m.ras.map(function(r){
@@ -30398,7 +30527,7 @@ function modHTML(m,i){
   var nt=m.nota.length?'<div class="bl-nt"><h4>'+esc(T('Observaciones del módulo','Observacions del mòdul'))+'</h4>'+m.nota.map(function(s){return '<p>'+esc(s)+'</p>'}).join('')+'</div>':'';
   return '<details class="bl-mod"'+(done?' open':'')+'><summary><span class="bl-mc">'+esc(m.code)+'</span><span class="bl-mn">'+esc(m.name)+'</span><span class="bl-mh">'+m.h+' h</span>'+chip(m.q1)+'</summary>'
    +'<div class="bl-body"><div class="bl-prog">'+seg(m.ras)+'<p>'+esc(done+' '+T('de','de')+' '+m.ras.length+' '+T('resultados con valoración','resultats amb valoració'))+'</p></div>'
-   +'<ul class="bl-ras">'+rows+'</ul>'+emp+nt+'</div></details>';
+   +'<ul class="bl-ras">'+rows+'</ul>'+cmpHTML(m,pv)+emp+nt+agendaHTML(ag)+'</div></details>';
 }
 
 /* ---------- Lectura del PDF del boletín (todo en el dispositivo) ---------- */
@@ -30502,19 +30631,19 @@ function render(el){
      +'<input type="file" id="blFile" accept="application/pdf,.pdf,application/json,.json" hidden></section>';
     wire(el);return;
   }
-  var c=count(d), mq=d.mods.filter(function(m){return m.q1&&m.q1!=='PQ'&&m.q1!=='PDT'}).length, allPQ=d.mods.every(function(m){return m.q1==='PQ'});
+  var AG=agenda(d), PV=prevOf(d), c=count(d), mq=d.mods.filter(function(m){return m.q1&&m.q1!=='PQ'&&m.q1!=='PDT'}).length, allPQ=d.mods.every(function(m){return m.q1==='PQ'});
   var aviso=allPQ?'<p class="bl-aviso">'+esc(T('La evaluación todavía no está cerrada: ningún módulo tiene calificación final y las cifras junto a «En proceso» son notas provisionales.','L\'avaluació encara no està tancada: cap mòdul té qualificació final i les xifres al costat d\'«En procés» són notes provisionals.'))+'</p>':'';
   el.innerHTML='<section class="bl" aria-labelledby="blT">'
    +'<header class="bl-head"><p class="bl-eye">'+esc((d.evaluacion||'')+(d.curso?' · '+T('Curso','Curs')+' '+d.curso:''))+'</p><h2 id="blT">'+esc(T('Boletín de calificaciones','Butlletí de qualificacions'))+'</h2>'
    +'<p class="bl-sub">'+esc([d.centro,[d.nivel,d.grupo].filter(Boolean).join(' · '),d.fecha?T('Sesión de evaluación del ','Sessió d\'avaluació del ')+fecha(d.fecha):''].filter(Boolean).join('  ·  '))+'</p>'
    +(d.ensenanza?'<p class="bl-sub bl-sub2">'+esc(d.ensenanza)+'</p>':'')+syncHTML()
-   +'<div class="bl-act"><button type="button" class="bl-btn" id="blLoad">'+esc(T('Cargar otro PDF','Carregar un altre PDF'))+'</button><button type="button" class="bl-btn bl-quiet" id="blDel">'+esc(T('Quitar boletín','Treure butlletí'))+'</button></div></header>'
+   +'<div class="bl-act"><button type="button" class="bl-btn" id="blLoad">'+esc(T('Cargar otro PDF','Carregar un altre PDF'))+'</button><button type="button" class="bl-btn" id="blPrint">'+esc(T('Imprimir o guardar en PDF','Imprimir o desar en PDF'))+'</button><button type="button" class="bl-btn bl-quiet" id="blDel">'+esc(T('Quitar boletín','Treure butlletí'))+'</button></div></header>'
    +aviso
    +'<dl class="bl-stats"><div><dt>'+esc(T('Módulos','Mòduls'))+'</dt><dd>'+d.mods.length+'</dd><dd class="bl-s2">'+esc(mq+' '+T('con nota final','amb nota final'))+'</dd></div>'
    +'<div><dt>'+esc(T('Alcanzados','Assolits'))+'</dt><dd>'+c.ok+'</dd><dd class="bl-s2">'+esc(T('de','de')+' '+c.t+' RA')+'</dd></div>'
    +'<div><dt>'+esc(T('En proceso','En procés'))+'</dt><dd>'+c.proc+'</dd><dd class="bl-s2">'+esc(T('nota provisional','nota provisional'))+'</dd></div>'
    +'<div><dt>'+esc(T('No alcanzados','No assolits'))+'</dt><dd>'+c.no+'</dd><dd class="bl-s2">'+esc(c.none+' '+T('sin evaluar','sense avaluar'))+'</dd></div></dl>'
-   +'<div class="bl-mods">'+d.mods.map(modHTML).join('')+'</div>'
+   +resumenCmp(d,PV)+enlacesHTML(d,AG)+'<div class="bl-mods">'+d.mods.map(function(m,i){return modHTML(m,i,AG.by[i],PV)}).join('')+'</div>'
    +'<footer class="bl-foot"><h3>'+esc(T('Leyenda','Llegenda'))+'</h3><p><b>RA</b>: '+esc(T('resultado de aprendizaje','resultat d\'aprenentatge'))+'. <b>'+esc(T('Alcanzado','Assolit'))+'</b> (A7: '+esc(T('alcanzado con un 7','assolit amb un 7'))+'). <b>'+esc(T('En proceso','En procés'))+'</b> (EP9: '+esc(T('en proceso, nota provisional 9','en procés, nota provisional 9'))+'). <b>'+esc(T('No alcanzado','No assolit'))+'</b> (NA). <b>'+esc(T('Pendiente de calificar','Pendent de qualificar'))+'</b> (PQ). <b>'+esc(T('Pendiente de iniciar','Pendent d\'iniciar'))+'</b> (PDT).</p>'
    +(d.tutor?'<p class="bl-small">'+esc(T('Tutor del grupo','Tutor del grup'))+': '+esc(d.tutor)+'</p>':'')+'</footer>'
    +'<input type="file" id="blFile" accept="application/pdf,.pdf,application/json,.json" hidden></section>';
@@ -30529,9 +30658,26 @@ function wire(el){
     if(!d||!d.mods||!d.mods.length){err(T('No he encontrado calificaciones en este archivo.','No he trobat qualificacions en aquest arxiu.'));return}
     d=clean(d);
     if(!d){err(T('Este archivo no tiene el formato de un boletín.','Aquest arxiu no té el format d\'un butlletí.'));return}
+    var antes=load();
     try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){err(T('No se ha podido guardar el boletín en este dispositivo.','No s\'ha pogut desar el butlletí en aquest dispositiu.'));return}
+    archive(antes,d);
     render(el);
   }
+  var pb=el.querySelector('#blPrint');
+  if(pb)pb.onclick=function(){
+    var abiertos=[].slice.call(el.querySelectorAll('details')).map(function(x){return x.open});
+    el.querySelectorAll('details').forEach(function(x){x.open=true});
+    document.body.classList.add('bl-printing');
+    var fin=function(){
+      document.body.classList.remove('bl-printing');
+      [].slice.call(el.querySelectorAll('details')).forEach(function(x,i){x.open=abiertos[i]});
+      window.removeEventListener('afterprint',fin);
+    };
+    window.addEventListener('afterprint',fin);
+    try{window.print()}catch(e){fin()}
+  };
+  var hb=el.querySelector('#blHistDel');
+  if(hb)hb.onclick=function(){if(confirm(T('¿Borrar las evaluaciones archivadas de este dispositivo?','Esborrar les avaluacions arxivades d\'aquest dispositiu?'))){saveHist([]);render(el)}};
   if(f)f.onchange=function(){
     var file=f.files&&f.files[0]; if(!file)return;
     var esPdf=/\.pdf$/i.test(file.name)||file.type==='application/pdf';
@@ -30552,6 +30698,14 @@ function wire(el){
     }
     f.value='';
   };
+  el.querySelectorAll('.bl-lk select').forEach(function(s){
+    s.onchange=function(){
+      var o=loadLinks(), k=s.getAttribute('data-nc'); if(!k)return;
+      if(s.value)o[k]=s.value;else delete o[k];
+      saveLinks(o); render(el);
+      var d2=el.querySelector('.bl-lk'); if(d2)d2.open=true;
+    };
+  });
   if(x)x.onclick=function(){
     if(!confirm(T('¿Quitar el boletín de este dispositivo? Podrás volver a cargarlo cuando quieras.','Treure el butlletí d\'aquest dispositiu? Podràs tornar-lo a carregar quan vulguis.')))return;
     try{localStorage.removeItem(KEY)}catch(e){}
@@ -30621,7 +30775,32 @@ html[data-theme="dark"] .bl{--bl-ink:#e8dfc9;--bl-tx:#e6e2d8;--bl-mut:#b3a888;--
 .bl-empty{padding:32px 24px;border:1px dashed var(--bl-gold);border-radius:14px;background:var(--bl-card);max-width:560px}
 .bl-empty p{margin:0 0 10px}
 .bl-err{margin:12px 0 0;color:var(--bl-no);font-size:14px}
+.bl-cmpg{margin:0 0 20px;padding:16px 18px;border:1px solid var(--bl-line);border-left:3px solid var(--bl-gold);border-radius:14px;background:var(--bl-card)}
+.bl-cmpg p{margin:0 0 10px;font-size:15px;line-height:1.6}
+.bl-cmp{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--bl-bg);border:1px solid var(--bl-line)}
+.bl-cmp h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--bl-mut)}
+.bl-cmp p{margin:0 0 6px;font-size:14.5px;line-height:1.6}
+.bl-cmp ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6}
+.bl-lk{margin:0 0 20px;border:1px solid var(--bl-line);border-radius:14px;background:var(--bl-card)}
+.bl-lk summary{padding:14px 18px;min-height:44px;cursor:pointer;font-size:15px;color:var(--bl-ink)}
+.bl-lk summary:focus-visible{outline:3px solid var(--bl-ink);outline-offset:2px}
+.bl-lk>p,.bl-lk>ul{margin-left:18px;margin-right:18px}
+.bl-lk ul{list-style:none;padding:0;margin-bottom:14px}
+.bl-lk-r{border-top:1px solid var(--bl-line);padding:10px 0}
+.bl-lk-r label{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.bl-lk-n{font-size:15px}.bl-lk-c{font-size:12.5px;color:var(--bl-mut)}
+.bl-lk-r select{grid-column:1/-1;min-height:44px;padding:0 10px;border:1px solid var(--bl-gold);border-radius:10px;background:var(--bl-bg);color:var(--bl-tx);font:inherit;font-size:14.5px}
+.bl-lk-r select:focus-visible{outline:3px solid var(--bl-ink);outline-offset:2px}
+.bl-next{margin-top:16px;padding-top:14px;border-top:1px solid var(--bl-line)}
+.bl-next h4{margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--bl-mut)}
+.bl-next ul{list-style:none;margin:0;padding:0}
+.bl-ag{display:grid;grid-template-columns:96px 1fr auto;gap:2px 14px;align-items:baseline;padding:7px 0;font-size:14.5px}
+.bl-ad{font-size:12.5px;letter-spacing:.06em;color:var(--bl-mut);text-transform:capitalize}
+.bl-ak{font-size:12.5px;color:var(--bl-mut);white-space:nowrap}
+.bl-ex .bl-ad,.bl-ex .bl-at{color:var(--bl-ink);font-weight:600}
+.bl-late{margin:6px 0 0;font-size:13px;color:var(--bl-no)}
 @media(max-width:700px){
+ .bl-ag{grid-template-columns:1fr;gap:0}.bl-ak{white-space:normal}
  .bl{padding:20px 14px 56px}
  .bl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .bl-stats>div:nth-child(3){border-left:0}
@@ -30642,4 +30821,16 @@ html[data-theme="dark"] .bl{--bl-ink:#e8dfc9;--bl-tx:#e6e2d8;--bl-mut:#b3a888;--
 .bl-link:focus-visible{outline:3px solid var(--bl-ink);outline-offset:2px}
 .bl-empty .bl-sync{margin:0 0 16px}
 @media print{.bl-sync{display:none}.bl-act{display:none}.bl-mod{break-inside:avoid}}
+@media print{
+  body.bl-printing *{visibility:hidden!important}
+  body.bl-printing .bl,body.bl-printing .bl *{visibility:visible!important}
+  body.bl-printing .bl{position:absolute;left:0;top:0;width:100%;margin:0;padding:0;background:#fff;color:#1d2a24}
+  body.bl-printing .bl .bl-act,body.bl-printing .bl .bl-lk,body.bl-printing .bl .bl-next,body.bl-printing .bl .bl-sync,body.bl-printing .bl .bl-cmpg button,body.bl-printing .bl #blSync{display:none!important}
+  body.bl-printing .bl-mod{break-inside:avoid;border:1px solid #cfc8b8;box-shadow:none;margin:0 0 10px}
+  body.bl-printing .bl-mod summary::marker,body.bl-printing .bl-mod summary::-webkit-details-marker{display:none}
+  body.bl-printing .bl-head h2{font-size:24pt}
+  body.bl-printing #gdPill,body.bl-printing .gd-pill,body.bl-printing #toastRegion,body.bl-printing .lg-foot{display:none!important}
+  body.bl-printing,body.bl-printing #appContent,body.bl-printing .main-container,body.bl-printing .content{background:#fff!important}
+  @page{margin:16mm}
+}
 </style>
