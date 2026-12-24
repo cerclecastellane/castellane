@@ -19733,15 +19733,70 @@ function mdlStatusText(){
  const sync=R(keys.sync,{}),connected=typeof moodleToken!=='undefined'&&!!moodleToken;
  if(state.syncing)return 'Sincronizando con Moodle…';
  const last=sync.at?relTime(sync.at):'';
- if(!connected)return 'Sin sesión de Moodle en esta pestaña. '+(last?'Última importación '+last+'.':'Todavía sin importaciones.');
+ const fc=feedCfg();
+ if(!connected)return (fc?'Calendario por enlace activo'+(fc.at?', actualizado '+relTime(fc.at):'')+'. ':'Sin sesión de Moodle en esta pestaña. ')+(!fc&&last?'Última importación '+last+'.':(!fc?'Todavía sin importaciones.':''));
  if(!sync.at)return 'Conectado con Moodle. Todavía sin importaciones.';
  if(state.error)return 'Sincronizado '+last+', con avisos. Revisa el mensaje de abajo.';
  return 'Moodle sincronizado '+last+(sync.added||sync.updated?' · '+(sync.added||0)+' nuevos, '+(sync.updated||0)+' actualizados':'')+'.';
 }
+/* ===== Calendario automático por enlace (solo lectura, sin iniciar sesión) ===== */
+const FEED='daw_sync_mdl_ical'; /* prefijo daw_sync_: nunca sube a la nube */
+const feedCfg=()=>{const c=R(FEED,{});return c&&/^\d{1,12}$/.test(String(c.uid||''))&&/^[A-Za-z0-9]{16,80}$/.test(String(c.tok||''))?c:null};
+function feedParse(txt){
+ try{const u=new URL(String(txt||'').trim());
+  if(u.protocol!=='https:'||u.host!==new URL(MOODLE_BASE).host||u.pathname!=='/calendar/export_execute.php')return null;
+  const uid=u.searchParams.get('userid'),tok=u.searchParams.get('authtoken');
+  if(/^\d{1,12}$/.test(uid||'')&&/^[A-Za-z0-9]{16,80}$/.test(tok||''))return {uid,tok};
+ }catch(e){}
+ return null;
+}
+const feedNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function feedPanel(){
+ const c=feedCfg(),connected=typeof moodleToken!=='undefined'&&!!moodleToken;
+ const est=c?('Activo. '+(c.at?'Última actualización '+relTime(c.at)+(c.n!=null?', '+c.n+' eventos leídos':'')+'.':'Todavía sin actualizar.')+(c.err?' Último aviso: '+c.err:'')):'Desactivado.';
+ return `<section class="ac-panel" aria-labelledby="acFeedT"><h2 id="acFeedT">Calendario automático por enlace</h2><p>Con un enlace de calendario de solo lectura, la página trae sola las fechas de Moodle al abrirla y cada 10 minutos, sin que tengas que iniciar sesión.</p><p class="ac-meta" id="acFeedStatus" role="status">${E(est)}</p><div class="ac-actions">${c?`<button data-action="feednow" ${state.feedBusy?'disabled':''}>${state.feedBusy?'Actualizando…':'Actualizar ahora'}</button><button data-action="feedoff">Desactivar y olvidar el enlace</button>`:(connected?'<button class="primary" data-action="feedon">Activar con mi sesión de Moodle</button>':'<p class="ac-meta">Inicia sesión en Moodle una vez para activarlo con un botón, o pega el enlace a mano.</p>')}</div>${c?'':`<details><summary>Pegar el enlace a mano</summary><label>Enlace de calendario de Moodle<input id="acFeedUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://gracia.sallenet.org/calendar/export_execute.php?..."></label><div class="ac-actions"><button data-action="feedsave">Guardar enlace</button></div><p class="ac-meta">En Moodle: Calendario, Importar o exportar calendarios, Exportar calendario, Obtener URL del calendario.</p></details>`}<p class="ac-meta">El enlace se guarda solo en este dispositivo: no sube a la nube ni entra en las copias de seguridad. Solo permite leer tu calendario, nunca cambiarlo.</p></section>`;
+}
+async function feedSync(manual){
+ const c=feedCfg();if(!c||state.feedBusy||!writable())return;
+ state.feedBusy=true;if(manual){state.message='Actualizando desde el enlace de calendario…';state.error=false;if(currentView==='academicmoodle')render()}
+ try{
+  const url=MOODLE_API+'/calendar/export_execute.php?userid='+c.uid+'&authtoken='+c.tok+'&preset_what=all&preset_time=custom';
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);let r;
+  try{r=await fetch(url,{signal:ctl.signal,credentials:'omit',cache:'no-store'})}finally{clearTimeout(to)}
+  if(!r.ok)throw Error(r.status===403||r.status===404?'Moodle no acepta este enlace. Puede haber caducado: genera uno nuevo.':'Moodle ha respondido con el error '+r.status+'.');
+  const txt=await r.text();if(txt.length>5e6)throw Error('El calendario es demasiado grande.');
+  const items=parseCalendar(txt).items,have=entries();
+  /* Si la sincronización por sesión ya trajo ese plazo (misma fecha y título parecido), no se duplica. */
+  const fresh=items.filter(t=>{
+   if(have.some(e=>e.sourceUid===t.sourceUid))return true;
+   const nt=feedNorm(t.title);
+   return !have.some(e=>e.date===t.date&&/^moodle:/.test(e.sourceUid||'')&&(()=>{const ne=feedNorm(e.title);return ne.length>=4&&nt.length>=4&&(nt.includes(ne)||ne.includes(nt))})());
+  });
+  const res=mergeImport(fresh)||{added:0,updated:0};
+  write(FEED,{...c,at:Date.now(),n:items.length,err:''});
+  state.message=`Calendario por enlace actualizado: ${res.added} nuevos y ${res.updated} actualizados (${items.length} eventos leídos). No se borra nada.`;state.error=false;
+ }catch(e){
+  const m=e&&e.name==='AbortError'?'Moodle ha tardado demasiado en responder.':(e&&e.message==='Failed to fetch'?'No se ha podido contactar con el proxy de Moodle.':String(e&&e.message||e));
+  const cc=feedCfg();if(cc)write(FEED,{...cc,err:m});
+  state.message='No se ha podido actualizar por enlace: '+m;state.error=true;
+ }finally{state.feedBusy=false;if(currentView==='academicmoodle')render()}
+}
+async function feedActivate(){
+ try{
+  if(typeof moodleToken==='undefined'||!moodleToken)throw Error('Primero inicia sesión en Moodle.');
+  const uid=typeof moodleSiteInfo!=='undefined'&&moodleSiteInfo&&moodleSiteInfo.userid;if(!uid)throw Error('No se conoce tu usuario de Moodle.');
+  const r=await moodleCall('core_calendar_get_calendar_export_token',{});
+  if(!r||r.exception||!r.token)throw Error((r&&r.message)||'Moodle no ha dado el código del calendario. Pega el enlace a mano.');
+  const cfg={uid:String(uid),tok:String(r.token)};if(!/^[A-Za-z0-9]{16,80}$/.test(cfg.tok))throw Error('El código de Moodle no tiene el formato esperado. Pega el enlace a mano.');
+  write(FEED,cfg);state.message='Enlace activado. Descargando el calendario…';state.error=false;render();feedSync(true);
+ }catch(e){state.message='No se ha podido activar: '+(e&&e.message||e);state.error=true;render()}
+}
+function autoFeed(gap){try{const c=feedCfg();if(!c||document.hidden||state.feedBusy)return;if(Date.now()-(c.at||0)<gap)return;feedSync(false)}catch(e){}}
 function moodleView(){
  const sync=R(keys.sync,{}),connected=typeof moodleToken!=='undefined'&&!!moodleToken;
  return head('Sincronización con Moodle','Tareas, exámenes y eventos con fechas locales y sin duplicados.')+
  `<div class="ac-grid"><section class="ac-panel"><h2>Conexión del centro</h2><p>${connected?'Hay una sesión de Moodle disponible en esta pestaña.':'Conecta desde el acceso de Moodle de la aplicación. No necesitas introducir aquí ninguna contraseña ni token.'}</p><div class="ac-actions"><button class="primary" data-action="sync" ${state.syncing?'disabled':''}>${state.syncing?'Sincronizando…':'Sincronizar ahora'}</button><button data-action="view" data-view="moodle">Abrir acceso Moodle</button></div><p class="ac-meta" id="acMdlStatus" role="status"${sync.at?' title="'+E(new Date(sync.at).toLocaleString((window.__mpLoc||'es-ES')))+'"':''}>${E(mdlStatusText())}</p><p class="ac-meta">La conexión directa depende de los permisos del centro y de CORS. Si está bloqueada, usa el archivo .ics de la derecha. Nunca se eliminan registros por una respuesta incompleta.</p><label><span><input type="checkbox" id="acAutoSync" style="width:20px;min-height:20px" data-change="auto" ${sync.auto?'checked':''}> Actualizar sola cada 10 minutos, al abrir la app y al volver a ella</span></label></section>
+ ${feedPanel()}
  <section class="ac-panel"><h2>Importar calendario .ics</h2><p>En Moodle, exporta tu calendario con todos los eventos. Selecciona el archivo y revisa las fechas antes de importarlo.</p><label>Archivo de Moodle<input id="acIcsFile" type="file" accept=".ics,text/calendar"></label><p class="ac-meta">Máximo 5 MB. Admite eventos con y sin hora. La misma UID actualiza el registro y conserva su estado.</p></section></div>
  ${state.message?`<p class="ac-alert ${state.error?'error':''}" role="status">${E(state.message)}</p>`:''}${state.preview.length?`<section class="ac-panel"><h2>Vista previa · ${state.preview.length} registros</h2><div class="ac-actions"><button class="primary" data-action="import">Importar ${state.preview.length} registros</button><button data-action="dismissimport">Cancelar</button></div>${state.preview.slice(0,100).map(t=>row(t,false)).join('')}${state.preview.length>100?'<p>Se muestran los primeros 100; se importarán todos.</p>':''}</section>`:''}`;
 }
@@ -19924,6 +19979,10 @@ document.addEventListener('click',event=>{
   if(action==='reset'){unlinkFocus();focus.running=false;focus.end=0;focus.remaining=(focus.mode==='study'?focus.minutes:focus.rest)*60000;focus.sessionId='';focus.message='Temporizador reiniciado. No se ha registrado el bloque incompleto.';saveFocus();render()}
   if(action==='switchmode'){unlinkFocus();focus.running=false;focus.end=0;focus.mode=focus.mode==='study'?'rest':'study';focus.remaining=(focus.mode==='study'?focus.minutes:focus.rest)*60000;focus.sessionId='';focus.message='';saveFocus();render()}
   if(action==='sync')syncMoodle();
+  if(action==='feedon')feedActivate();
+  if(action==='feednow')feedSync(true);
+  if(action==='feedoff'){if(confirm('¿Desactivar la actualización por enlace y olvidar el enlace en este dispositivo? Los eventos ya importados se conservan.')){try{localStorage.removeItem(FEED)}catch(e){}state.message='Enlace olvidado. Los eventos ya importados se conservan.';state.error=false;render()}}
+  if(action==='feedsave'){const p=feedParse($('acFeedUrl')?.value);if(!p){state.message='Ese enlace no parece el calendario de tu Moodle. Debe empezar por '+MOODLE_BASE+'/calendar/export_execute.php y llevar userid y authtoken.';state.error=true;render()}else{write(FEED,p);state.message='Enlace guardado. Descargando el calendario…';state.error=false;render();feedSync(true)}}
   if(action==='dismissimport'){state.preview=[];state.message='Importación cancelada. No se han cambiado tus datos.';state.error=false;render()}
   if(action==='import'){const r=mergeImport(state.preview);if(r){state.message=`Importación completada: ${r.added} nuevos y ${r.updated} actualizados. Sin duplicados ni borrados.`;state.error=false;state.preview=[];render()}}
  }catch(e){state.message=e.message;state.error=true;if(currentView==='academicmoodle')render();else{let box=$('acGeneralError');if(!box){box=document.createElement('p');box.id='acGeneralError';box.className='ac-alert error';box.setAttribute('role','alert');$('acView')?.prepend(box)}box.textContent=e.message}}
@@ -19984,7 +20043,8 @@ window.addEventListener('load',initAcademic);
 setInterval(()=>{try{tick()}catch(e){if($('acFocusStatus'))$('acFocusStatus').textContent=e.message}},500);
 setInterval(()=>{if(!document.hidden&&R(keys.sync,{}).auto&&typeof moodleToken!=='undefined'&&moodleToken)syncMoodle()},600000);
 function autoMoodle(gap){try{const c=R(keys.sync,{});if(document.hidden||!c.auto||state.syncing||typeof moodleToken==='undefined'||!moodleToken)return;if(Date.now()-(c.at||0)<gap)return;syncMoodle()}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoMoodle(180000)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoMoodle(180000);autoFeed(180000)}});
+setTimeout(()=>autoFeed(120000),4000);setTimeout(()=>autoFeed(120000),25000);setInterval(()=>autoFeed(540000),600000);
 setTimeout(()=>autoMoodle(180000),6000);setTimeout(()=>autoMoodle(180000),30000);
 setInterval(()=>{const p=$('acMdlStatus');if(p&&!document.hidden){const x=mdlStatusText();if(p.textContent!==x)p.textContent=x}},30000);
 window.addEventListener('storage',e=>{if(e.key===keys.focus)focus=R(keys.focus,focus);if(e.key===UEV_KEY)uevData=null;if(e.key===ATT_KEY)attData=null;if(e.key===COURSE_DATA_KEY)courseData=null;if(!document.activeElement?.matches('input,textarea,select'))render()});
@@ -26989,7 +27049,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.87 · Fase 73';
+ window.__APP_VER='v0.88 · Fase 74';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
