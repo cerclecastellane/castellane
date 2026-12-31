@@ -19529,6 +19529,21 @@ function moodleLinea(){
  try{const c=feedCfg(),con=typeof moodleToken!=='undefined'&&!!moodleToken;if(!c&&!con)return '';
   return `<p class="f76-sync" role="status">${E(mdlStatusText())} <button type="button" class="f76-link" data-action="view" data-view="academicmoodle">Ver sincronización</button></p>`}catch(e){return ''}
 }
+function anilloSemana(){
+ try{
+ const hoy=new Date(dawTodayKey()+'T12:00:00'),dow=(hoy.getDay()+6)%7,ini=new Date(hoy);ini.setDate(hoy.getDate()-dow);const fin=new Date(ini);fin.setDate(ini.getDate()+6);
+ const a=dateKey(ini),b=dateKey(fin),t0=new Date(a+'T00:00:00').getTime(),t1=new Date(b+'T23:59:59').getTime();
+ const horas=R('daw_study_hours',[]),min=(Array.isArray(horas)?horas:[]).filter(h=>h&&h.date>=a&&h.date<=b).reduce((x,h)=>x+(+h.minutes||0),0);
+ const lst=entries().filter(t=>['tarea','entrega'].includes(t.type)),fechaHecha=t=>{const d=t.doneAt?new Date(t.doneAt):null;return d&&!isNaN(d)?dateKey(d):(t.date||'')};
+ const hechas=lst.filter(t=>t.done&&fechaHecha(t)>=a&&fechaHecha(t)<=b).length,pend=lst.filter(t=>!t.done&&t.date>=a&&t.date<=b).length;
+ const rv=R('daw_study_reviews',[]),rep=(Array.isArray(rv)?rv:[]).filter(r=>r&&r.at>=t0&&r.at<=t1).length;
+ const mh=+((R('daw_f79_meta',{})||{}).h),meta=[3,5,8,10,15].includes(mh)?mh:5,rs=(R('daw_repaso_ajustes',{})||{}).goal,mr=([5,10,20,30].includes(+rs)?+rs:10)*5;
+ const tt=hechas+pend,p=[Math.min(1,min/(meta*60)),tt?hechas/tt:0,Math.min(1,rep/mr)],hh=(min/60).toLocaleString((window.__mpLoc||'es-ES'),{maximumFractionDigits:1});
+ const arc=(r,v,c)=>{const L=2*Math.PI*r;return `<circle cx="60" cy="60" r="${r}" class="f79-pista"/><circle cx="60" cy="60" r="${r}" class="f79-arco ${c}" stroke-dasharray="${L.toFixed(1)}" style="--L:${L.toFixed(1)};--v:${(L*(1-v)).toFixed(1)}" stroke-dashoffset="${(L*(1-v)).toFixed(1)}"/>`};
+ const txt=`Estudio ${hh} de ${meta} horas, tareas ${hechas} de ${tt}, repasos ${rep} de ${mr}`;
+ return `<section class="md-ring" aria-label="Tu semana"><svg viewBox="0 0 120 120" role="img" aria-label="${E(txt)}">${arc(52,p[0],'a1')}${arc(40,p[1],'a2')}${arc(28,p[2],'a3')}</svg><div class="f79-leyenda"><h2>Tu semana</h2><ul><li class="a1"><b>${E(hh)} h</b> de estudio <small>objetivo ${meta} h</small></li><li class="a2"><b>${hechas}</b> ${tt?'de '+tt:''} tareas hechas</li><li class="a3"><b>${rep}</b> repasos <small>objetivo ${mr}</small></li></ul><label class="f79-meta">Objetivo de estudio<select id="f79Meta" aria-label="Objetivo semanal de estudio en horas">${[3,5,8,10,15].map(h=>`<option value="${h}"${h===meta?' selected':''}>${h} horas</option>`).join('')}</select></label></div></section>`;
+ }catch(e){return ''}
+}
 function resumenHoy(list,pending){
  const hoy=dawTodayKey(),mediodia=k=>new Date(k+'T12:00:00'),dias=k=>Math.round((mediodia(k)-mediodia(hoy))/86400000);
  const corta=k=>mediodia(k).toLocaleDateString((window.__mpLoc||'es-ES'),{day:'numeric',month:'short'});
@@ -19620,7 +19635,7 @@ function dayView(){
  return `<div class="md-hero"><div class="md-hero-top"><div><span class="md-rel">${E(rel)} · ${E(greet)}</span><h1>${E(date.toLocaleDateString((window.__mpLoc||'es-ES'),{weekday:'long'}))}<em>${date.getDate()} de ${E(date.toLocaleDateString((window.__mpLoc||'es-ES'),{month:'long',year:'numeric'}))}</em></h1></div><label class="md-date">Fecha<input id="acDate" type="date" value="${state.date}" data-change="date"></label></div>
   ${status?`<div class="md-status">${status}</div>`:''}${isToday&&lessons.length?`<div class="md-day" title="Progreso de la jornada"><i style="width:${dayPct}%"></i></div><div class="md-daylbl"><span>${E(lessons[0].start)}</span><span>${dayPct}% de la jornada</span><span>${E(lessons[lessons.length-1].end)}</span></div>`:''}</div>
  <p class="md-line">${lessons.length} ${lessons.length===1?'clase':'clases'} · ${hrs.toLocaleString((window.__mpLoc||'es-ES'))} h lectivas${evs.length?' · '+evs.length+(evs.length===1?' examen o evento':' exámenes o eventos'):''}</p>
- ${moodleLinea()}${resumenHoy(list,pending)}<div class="md-actions" role="group" aria-label="Accesos rápidos"><button data-action="new" class="primary">＋ Añadir pendiente</button><button type="button" data-action="view" data-view="att">Pasar lista</button><button type="button" data-action="view" data-view="diary">Escribir en el diario</button><button type="button" data-action="view" data-view="notes">Tomar apuntes</button><button type="button" data-action="view" data-view="concentration">Concentrarme</button></div>${window.DawCalendar?.noticeSummary()||''}${window.DawSmart?.daySummary(state.date)||''}
+ ${anilloSemana()}${moodleLinea()}${resumenHoy(list,pending)}<div class="md-actions" role="group" aria-label="Accesos rápidos"><button data-action="new" class="primary">＋ Añadir pendiente</button><button type="button" data-action="view" data-view="att">Pasar lista</button><button type="button" data-action="view" data-view="diary">Escribir en el diario</button><button type="button" data-action="view" data-view="notes">Tomar apuntes</button><button type="button" data-action="view" data-view="concentration">Concentrarme</button></div>${window.DawCalendar?.noticeSummary()||''}${window.DawSmart?.daySummary(state.date)||''}
  <div class="ac-grid"><div class="ac-stack"><section class="ac-panel md-panel md-sched"><h2>Clases del día <small>· ${lessons.length}</small></h2>${academic.map(e=>`<p class="ac-alert">${E(e.text)}</p>`).join('')}${lessons.length?`<ol class="md-tl">${tl}</ol>`:empty('No hay clases programadas para esta fecha. ¡Día libre!')}</section>
  ${window.DawTarde?window.DawTarde.card(state.date):''}
  ${evs.length?`<section class="ac-panel md-panel md-sched"><h2>Exámenes y eventos del día</h2>${evs.map(t=>row(t)).join('')}</section>`:''}</div>
@@ -27064,7 +27079,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.92 · Fase 78';
+ window.__APP_VER='v0.93 · Fase 79';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -31315,4 +31330,42 @@ html[data-theme="dark"] .f77-toast{background:#2f5d4b}
 .ac .ac-row.f77-arrastrando{box-shadow:0 10px 26px rgba(40,34,20,.18);position:relative;z-index:2;background:#fffdf8}
 .ac .ac-row.f77-arrastrando .f77-asa{cursor:grabbing}
 @media (prefers-reduced-motion:reduce){.ac .ac-row.f77-arrastrando{box-shadow:none;outline:2px solid #1f3d33}}
+</style>
+<script id="fase79-anillo">
+(function(){
+ 'use strict';
+ document.addEventListener('change',function(e){
+  var s=e.target; if(!s||s.id!=='f79Meta') return;
+  try{ localStorage.setItem('daw_f79_meta',JSON.stringify({h:+s.value})); }catch(x){}
+  try{ if(window.setView) window.setView('myday'); }catch(x){}
+ });
+ /* repaso: 1 a 4 valoran, Espacio muestra la respuesta (solo si no hay un campo o botón enfocado) */
+ document.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  var a=document.activeElement, tag=a&&a.tagName; if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(a&&a.isContentEditable)) return;
+  var box=document.querySelector('.ac [data-study-action="grade"]'); 
+  if(/^[1-4]$/.test(e.key)){ var g=document.querySelector('.ac [data-study-action="grade"][data-grade="'+(+e.key-1)+'"]'); if(g){ e.preventDefault(); g.click(); } return; }
+  if(e.key===' '&&tag!=='BUTTON'&&!box){ var f=document.querySelector('.ac button.primary[data-study-action="flip"]'); if(f){ e.preventDefault(); f.click(); } }
+ });
+})();
+</script>
+<style id="fase79-anillo-css">
+.md-ring{display:flex;align-items:center;gap:20px;margin:14px 0;padding:16px 18px;border:1px solid rgba(60,50,30,.14);border-radius:14px;background:#fffdf8}
+.md-ring svg{width:112px;height:112px;flex:none;transform:rotate(-90deg)}
+.md-ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+.md-ring .f79-pista{stroke:rgba(60,50,30,.1)}
+.md-ring .f79-arco.a1{stroke:#1f3d33}.md-ring .f79-arco.a2{stroke:#6f8f7a}.md-ring .f79-arco.a3{stroke:#b89b5e}
+.md-ring .f79-arco{animation:f79-llena .9s ease-out both}
+@keyframes f79-llena{from{stroke-dashoffset:var(--L)}to{stroke-dashoffset:var(--v)}}
+.md-ring h2{font-size:1rem;margin:0 0 6px}
+.md-ring ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.9375rem}
+.md-ring li::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.md-ring li.a1::before{background:#1f3d33}.md-ring li.a2::before{background:#6f8f7a}.md-ring li.a3::before{background:#b89b5e}
+.md-ring small{color:#6b5e41;margin-left:6px}
+.md-ring .f79-meta{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.8125rem;color:#6b5e41}
+.md-ring .f79-meta select{min-height:34px}
+@media (max-width:480px){.md-ring{flex-direction:column;align-items:flex-start}}
+.ac .study-answer{animation:f79-voltea .45s ease-out both;transform-origin:top center}
+@keyframes f79-voltea{from{opacity:0;transform:perspective(700px) rotateX(-70deg)}to{opacity:1;transform:perspective(700px) rotateX(0)}}
+@media (prefers-reduced-motion:reduce){.md-ring .f79-arco,.ac .study-answer{animation:none}}
 </style>
