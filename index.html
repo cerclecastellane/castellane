@@ -15113,11 +15113,11 @@ function pasHero(reg,sites){
  var pct=gl?Math.min(100,Math.round(mc/gl*100)):0;
  var goalRow='<div class="pas-hero-goal"><div class="pas-goal-copy"><span class="pas-stat-label">Objetivo mensual</span><b>'+(gl?mc+' de '+gl+' misas':'Tu próximo paso')+'</b><span>'+(gl?(pct>=100?'Objetivo completado este mes.':'Lleva tu ritmo, celebración a celebración.'):'Define un objetivo para seguir tu participación.')+(sk?' · '+sk+(sk===1?' semana de racha':' semanas de racha'):'')+'</span></div><div class="pas-goal-track">'+(gl?'<div class="pas-goal-progress-label"><span>'+pct+' % completado</span><span>'+Math.max(0,gl-mc)+' pendientes</span></div><div class="pas-goal-bar" role="progressbar" aria-label="Objetivo de asistencia del mes" aria-valuemin="0" aria-valuemax="'+gl+'" aria-valuenow="'+Math.min(mc,gl)+'"><i style="width:'+pct+'%"></i></div>':'')+'</div><button type="button" class="pas-goal-b" onclick="pasGoal()">'+(gl?'Cambiar objetivo':'Definir objetivo')+'</button></div>';
  var h='<section class="pas-hero" aria-label="Tu parroquia"><div class="pas-hero-main"><div class="pas-hero-heading"><span class="pas-favourite-label"><i aria-hidden="true"></i>Mi parroquia favorita</span><button type="button" class="pas-centre-link" onclick="pasTab(\'mass\')">Ver centros <span aria-hidden="true">↗</span></button></div><h3>'+esc(s.n)+'</h3><p class="pas-hero-addr">'+esc(s.a)+'</p><div class="pas-hero-act">';
- if(nx)h+='<button type="button" class="pas-btn solid" data-sid="'+s.id+'" data-date="'+nx.date+'" data-time="'+esc(nx.time)+'" data-label="'+esc(nx.label)+'" onclick="pasQuick(this)">Añadir a mi agenda <span aria-hidden="true">+</span></button>';
+ if(nx)h+='<button type="button" class="pas-btn solid" data-sid="'+s.id+'" data-date="'+nx.date+'" data-time="'+esc(nx.time)+'" data-label="'+esc(pasEuc(nx.label))+'" onclick="pasQuick(this)">Añadir a mi agenda <span aria-hidden="true">+</span></button>';
  h+='<button type="button" class="pas-btn pas-btn-ghost" onclick="pasPast()">Registrar asistencia</button>';
  h+='<a class="pas-btn pas-btn-ghost" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.a)+'" target="_blank" rel="noopener">Cómo llegar</a>';
  if(tel)h+='<a class="pas-btn pas-btn-ghost" href="tel:'+tel+'">Llamar</a>';
- h+='</div><p class="pas-hero-personal">Tu agenda es personal. No envía inscripciones al centro.</p></div><div class="pas-hero-next"><div class="pas-next-heading"><span class="pas-hero-eye">Próxima celebración</span>'+(nx?'<span class="pas-hero-rel">'+esc(rel)+'</span>':'')+'</div>'+(nx?'<div class="pas-celebration-visual"><div class="pas-date-tile" aria-label="'+esc(longDate(nx.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'"><span>'+esc(nx.when.toLocaleDateString((window.__mpLoc||'es-ES'),{month:'short'}).replace('.',''))+'</span><b>'+nx.when.getDate()+'</b><small>'+esc(nx.when.toLocaleDateString((window.__mpLoc||'es-ES'),{weekday:'short'}).replace('.',''))+'</small></div><div class="pas-celebration-info"><time class="pas-hero-time" datetime="'+nx.date+'T'+esc(nx.time)+'">'+esc(nx.time)+'</time><div class="pas-hero-lab">'+strip(nx.label)+langChip(nx.label)+'</div><div class="pas-celebration-date">'+esc(longDate(nx.date,{weekday:'long',day:'numeric',month:'long'}))+'</div></div></div><div class="pas-schedule-note"><span class="pas-schedule-dot" aria-hidden="true"></span>Horario de referencia · Confirma con el centro</div>':'<div class="pas-hero-lab">Todavía no hay un horario disponible.</div>')+'</div>';
+ h+='</div><p class="pas-hero-personal">Tu agenda es personal. No envía inscripciones al centro.</p></div><div class="pas-hero-next"><div class="pas-next-heading"><span class="pas-hero-eye">Próxima celebración</span>'+(nx?'<span class="pas-hero-rel">'+esc(rel)+'</span>':'')+'</div>'+(nx?'<div class="pas-celebration-visual"><div class="pas-date-tile" aria-label="'+esc(longDate(nx.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'"><span>'+esc(nx.when.toLocaleDateString((window.__mpLoc||'es-ES'),{month:'short'}).replace('.',''))+'</span><b>'+nx.when.getDate()+'</b><small>'+esc(nx.when.toLocaleDateString((window.__mpLoc||'es-ES'),{weekday:'short'}).replace('.',''))+'</small></div><div class="pas-celebration-info"><time class="pas-hero-time" datetime="'+nx.date+'T'+esc(nx.time)+'">'+esc(nx.time)+'</time><div class="pas-hero-lab">'+strip(pasEuc(nx.label))+langChip(nx.label)+'</div><div class="pas-celebration-date">'+esc(longDate(nx.date,{weekday:'long',day:'numeric',month:'long'}))+'</div></div></div><div class="pas-schedule-note"><span class="pas-schedule-dot" aria-hidden="true"></span>Horario de referencia · Confirma con el centro</div>':'<div class="pas-hero-lab">Todavía no hay un horario disponible.</div>')+'</div>';
  h+='<div class="pas-hero-stats" aria-label="Mi participación"><div class="pas-hero-stat"><span class="pas-stat-label">En mi agenda</span><b>'+reg.length+'</b><span>Celebraciones anotadas</span></div><div class="pas-hero-stat"><span class="pas-stat-label">Mi participación</span><b>'+done+'</b><span>Celebraciones asistidas</span></div><div class="pas-hero-stat"><span class="pas-stat-label">Mi próxima cita</span><b class="pas-stat-date">'+(up?esc(parseYMD(up.date).toLocaleDateString((window.__mpLoc||'es-ES'),{day:'numeric',month:'short'})):'Sin fecha')+'</b><span>'+(up?esc(up.title):'Añade una celebración a tu agenda')+'</span></div></div>'+goalRow+'</section>'+pasAgenda(reg,sites);
  return h;
 }
@@ -15200,11 +15200,15 @@ function attChartHTML(att){
  return h+'</div>';
 }
 /* --- calendario mensual --- */
+function pasLitDates(y){var E=easter(y),da=function(n){return ymd(new Date(E.getFullYear(),E.getMonth(),E.getDate()+n))},xm=new Date(y,11,25),s1=new Date(y,11,25-(xm.getDay()||7)-21);
+ return[{date:y+'-01-06',title:'Epifanía del Señor'},{date:da(-46),title:'Miércoles de Ceniza'},{date:da(-7),title:'Domingo de Ramos'},{date:da(-3),title:'Jueves Santo'},{date:da(-2),title:'Viernes Santo'},{date:da(0),title:'Domingo de Pascua'},{date:da(49),title:'Pentecostés'},{date:ymd(s1),title:'Primer domingo de Adviento'},{date:y+'-12-08',title:'Inmaculada Concepción'},{date:y+'-12-25',title:'Navidad'}]}
+function pasLitCard(){var n=new Date(),k=ymd(n),y=n.getFullYear(),L=pasLitDates(y).concat(pasLitDates(y+1)).filter(function(x){return x.date>=k}).sort(function(a,b){return a.date<b.date?-1:1}).slice(0,5);
+ return'<section class="pas-card"><header class="pas-card-h"><div class="pas-card-eyebrow">Calendario litúrgico</div><h3>Próximas fechas del año litúrgico</h3><p>Fechas que calcula la app, sin datos tuyos. Las fiestas de tu colegio o de tu grupo las añades tú en «Celebraciones especiales».</p></header><div class="pas-list">'+L.map(function(x){return'<div class="pas-item"><div class="pas-item-l"><b>'+esc(x.title)+'</b><span>'+esc(cap(longDate(x.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})))+'</span></div></div>'}).join('')+'</div></section>'}
 function calHTML(reg,att){
  var now=new Date(),base=pasCalMonth||new Date(now.getFullYear(),now.getMonth(),1);
  pasCalMonth=base;
  var y=base.getFullYear(),m=base.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
- var regDays={},attDays={};
+ var regDays={},attDays={},litDays={};pasLitDates(y).forEach(function(x){litDays[x.date]=x.title});
  reg.forEach(function(r){regDays[r.date]=1});att.forEach(function(r){attDays[r.date]=1});
  var h='<div class="pas-cal"><div class="pas-cal-h"><button type="button" onclick="pasCalNav(-1)" aria-label="Mes anterior">‹</button><b>'+base.toLocaleDateString((window.__mpLoc||'es-ES'),{month:'long',year:'numeric'})+'</b><button type="button" onclick="pasCalNav(1)" aria-label="Mes siguiente">›</button></div><div class="pas-cal-g">';
  ['L','M','X','J','V','S','D'].forEach(function(d){h+='<span class="pas-cal-w">'+d+'</span>'});
@@ -15213,11 +15217,11 @@ function calHTML(reg,att){
  for(ii=1;ii<=days;ii++){
   var k=y+'-'+p2(m+1)+'-'+p2(ii),cls='pas-cal-d',today=(ii===now.getDate()&&m===now.getMonth()&&y===now.getFullYear());
   if(today)cls+=' today';if(pasFilter===k)cls+=' sel';var ls=litSeason(new Date(y,m,ii));if(ls)cls+=' lit-'+ls;
-  if(regDays[k])cls+=' has-reg';
+  if(regDays[k])cls+=' has-reg';if(litDays[k])cls+=' has-lit';
   if(attDays[k])cls+=' has-att';
-  h+='<button type="button" class="'+cls+'" onclick="pasCalPick('+y+','+m+','+ii+')" aria-label="'+ii+(regDays[k]?' · misas inscritas':'')+(attDays[k]?' · actos pastorales':'')+'">'+ii+'</button>';
+  h+='<button type="button" class="'+cls+'" onclick="pasCalPick('+y+','+m+','+ii+')" aria-label="'+ii+(regDays[k]?' · misas inscritas':'')+(attDays[k]?' · actos pastorales':'')+'"'+(litDays[k]?' data-lit="'+esc(litDays[k])+'" title="'+esc(litDays[k])+'"':'')+'>'+ii+(litDays[k]?'<i class="lit-cross" aria-hidden="true"></i>':'')+'</button>';
  }
- return h+'</div><div class="pas-cal-leg"><span><i class="dot-reg"></i>Celebraciones previstas</span><span><i class="dot-att"></i>Actos pastorales</span><span><i class="dot-v"></i>Adviento y Cuaresma</span><span><i class="dot-g"></i>Pascua</span></div></div>';
+ return h+'</div><div class="pas-cal-leg"><span><i class="dot-reg"></i>Celebraciones previstas</span><span><i class="dot-att"></i>Actos pastorales</span><span><i class="dot-v"></i>Adviento y Cuaresma</span><span><i class="dot-g"></i>Pascua</span><span><i class="dot-l"></i>Fecha litúrgica</span></div></div>';
 }
 var FIELDS=['pasTitle','pasDate','pasSite','pasMass','pasPeople','pasNote','pasTime','pasRep','pasState','pasAName','pasADate','pasAType','pasAWhere','pasANote','pasNsName','pasNsAddr','pasNsTel','pasNsWd','pasNsSa','pasNsSu'];
 function snap(c){var o={},a=document.activeElement;FIELDS.forEach(function(id){var e=document.getElementById(id);if(e&&c.contains(e))o[id]=e.value});o._f=(a&&a.id&&c.contains(a))?a.id:'';try{o._p=a.selectionStart}catch(e){}return o}
@@ -15230,18 +15234,18 @@ window.renderPastoralView=function(c){if(document.documentElement.classList.cont
  h+='<div class="pas-tabs" role="tablist" aria-label="Secciones de Pastoral">'+TABS.map(function(x){return'<button type="button" role="tab" id="pas-tab-'+x[0]+'" class="pas-tab'+(isOn(x[0])?' on':'')+'" aria-selected="'+isOn(x[0])+'" aria-controls="pas-panel" tabindex="'+(isOn(x[0])?'0':'-1')+'" onclick="pasTab(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div><div id="pas-panel" role="tabpanel" aria-labelledby="pas-tab-'+(pasMode==='act'?'mass':pasMode)+'">'+((pasMode==='mass'||pasMode==='act')?'<div class="pas-sub" role="group" aria-label="Tipo de actividad"><button type="button" class="pas-sub-b'+(pasMode==='mass'?' on':'')+'" aria-pressed="'+(pasMode==='mass')+'" onclick="pasTab(\'mass\')">Misas y celebraciones</button><button type="button" class="pas-sub-b'+(pasMode==='act'?' on':'')+'" aria-pressed="'+(pasMode==='act')+'" onclick="pasTab(\'act\')">Retiros y voluntariado</button></div>':'');
  h+=pasMode==='home'?pasHomeView(reg,sites,att):pasMode==='agenda'?pasAgendaView(reg,att):pasMode==='mass'?pasRegView(reg,sites):pasMode==='act'?pasActView():pasMode==='att'?pasAttView(att,sites):pasMode==='admin'?pasAdminView():pasResView();
  
- h+='</div><details class="pas-toolbox"><summary>Más</summary><div class="pas-tools"><button type="button" class="pas-btn" onclick="pasTab(\'admin\')">Administración</button><button type="button" class="pas-btn" onclick="pasExportCSV()">Exportar CSV</button><button type="button" class="pas-btn" onclick="pasExportPDF()">Imprimir / PDF</button><button type="button" class="pas-btn" onclick="pasIcsAll()">Calendario (.ics)</button><button type="button" class="pas-btn" onclick="pasReadToggle()" aria-pressed="'+pasRead()+'">'+(pasRead()?'Modo normal':'Modo lectura')+'</button><button type="button" class="pas-btn" onclick="pasReport()">Informe de asistencia</button><button type="button" class="pas-btn" onclick="pasBackup()">Copia de seguridad</button><button type="button" class="pas-btn" onclick="pasRestore()">Restaurar copia</button></div></details>';
+ h+='</div><details class="pas-toolbox"><summary>Copia de seguridad, exportar y más</summary><div class="pas-tools"><button type="button" class="pas-btn" onclick="pasTab(\'admin\')">Administración</button><button type="button" class="pas-btn" onclick="pasExportCSV()">Exportar CSV</button><button type="button" class="pas-btn" onclick="pasExportPDF()">Imprimir / PDF</button><button type="button" class="pas-btn" onclick="pasIcsAll()">Calendario (.ics)</button><button type="button" class="pas-btn" onclick="pasReadToggle()" aria-pressed="'+pasRead()+'">'+(pasRead()?'Modo normal':'Modo lectura')+'</button><button type="button" class="pas-btn" onclick="pasReport()">Informe de asistencia</button><button type="button" class="pas-btn" onclick="pasBackup()">Copia de seguridad</button><button type="button" class="pas-btn" onclick="pasRestore()">Restaurar copia</button></div></details>';
  h+=pasNotice();c.innerHTML=h+'</div>';restoreForm(snp);
  try{var d=new Date(),v=ymd(d);['pasDate','pasADate'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value)el.value=v})}catch(e){}
  checkNotify();
 };
-window.pasTab=function(m){pasMode=m;renderCurrentView();var t=document.getElementById('pas-tab-'+(m==='act'?'mass':m));if(t)t.focus({preventScroll:true})};
+window.pasTab=function(m){pasMode=m;renderCurrentView();var t=document.getElementById('pas-tab-'+(m==='act'?'mass':m));if(t&&window.__pasKb)t.focus({preventScroll:true})};
 window.pasStartMass=function(){pasFormOpen=true;pasTab('mass');var e=document.getElementById('pasTitle');if(e){e.focus({preventScroll:true});e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
 function langChip(txt){
  var t=String(txt||'').toLowerCase();
- if(/catal/.test(t))return'<span class="pas-lang cat">CAT</span>';
- if(/castell/.test(t))return'<span class="pas-lang cas">CAST</span>';
- if(/biling/.test(t))return'<span class="pas-lang bil">BIL</span>';
+ if(/catal/.test(t))return'<span class="pas-lang cat">Català</span>';
+ if(/castell/.test(t))return'<span class="pas-lang cas">Castellano</span>';
+ if(/biling/.test(t))return'<span class="pas-lang bil">Bilingüe</span>';
  return'';
 }
 function pasRegView(reg,sites){
@@ -15250,7 +15254,7 @@ function pasRegView(reg,sites){
  
  /* --- formulario --- */
  h+='<section class="pas-card"><header class="pas-card-h"><div class="pas-card-eyebrow">Mi agenda</div><h3>Celebraciones previstas</h3><p>Se guardan '+dawDonde()+'. «Añadir a mi agenda» no envía ninguna inscripción a la parroquia.</p></header>';
- h+='<details class="pas-quick" id="pasFormD"'+(pasFormOpen||pasEditId?' open':'')+' ontoggle="pasFormToggle(this.open)"><summary class="pas-btn solid">'+(pasEditId?'Editar celebración':'Añadir o registrar una celebración')+'</summary><div class="pas-form"><label class="pas-f"><span>Celebración</span><input id="pasTitle" maxlength="90" placeholder="Ej.: Misa de adviento"></label>';
+ h+='<details class="pas-quick" id="pasFormD"'+(pasFormOpen||pasEditId?' open':'')+' ontoggle="pasFormToggle(this.open)"><summary class="pas-btn solid">'+(pasEditId?'Editar celebración':'Añadir o registrar una celebración')+'</summary><div class="pas-form"><label class="pas-f"><span>Celebración</span><input id="pasTitle" maxlength="90" value="Celebración Eucarística" placeholder="Ej.: Misa de adviento"></label>';
  h+='<label class="pas-f"><span>Fecha</span><input type="date" id="pasDate" onchange="pasDateChange()"></label>';
  h+='<label class="pas-f"><span>Centro</span><select id="pasSite" onchange="pasSiteChange(this.value)"><option value="">— elegir —</option>'+sites.map(function(s){return '<option value="'+s.id+'"'+(s.id===DEF?' selected':'')+'>'+esc(s.n)+'</option>'}).join('')+'<option value="__otro">＋ Otra misa o iglesia (viaje, internacional, fuera de la lista)</option></select></label>';
  h+='<label class="pas-f"><span>Horario de misa</span><select id="pasMass"><option value="">— elige centro primero —</option></select></label>';
@@ -15264,8 +15268,7 @@ function pasRegView(reg,sites){
  h+='<button type="button" class="pas-btn solid" onclick="pasAdd()">'+(pasEditId?'Guardar cambios':'Añadir a mi agenda')+'</button>'+(pasEditId?'<button type="button" class="pas-btn" onclick="pasEditCancel()">Cancelar</button>':'')+'</div></details>';
  /* --- filtros y búsqueda --- */
  h+='<div class="pas-filters"><input type="search" id="pasQ" placeholder="Buscar celebración…" value="'+eattr(pasQr)+'" oninput="pasSearch(this.value)">';
- h+='<button type="button" class="pas-chip'+(pasFilter?'':' on')+'" onclick="pasSetFilter(\'\')">Todas</button>';
- sites.forEach(function(s){h+='<button type="button" class="pas-chip'+(pasFilter===s.id?' on':'')+'" onclick="pasSetFilter(\''+s.id+'\')" title="'+eattr(s.a)+'">'+esc(s.n.length>28?s.n.slice(0,26)+'…':s.n)+'</button>'});
+ h+='<select id="pasSiteF" aria-label="Filtrar por centro" onchange="pasSetFilter(this.value)"><option value="">Todos los centros</option>'+sites.map(function(x){return'<option value="'+x.id+'"'+(pasFilter===x.id?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')+'</select>';
  h+='</div>';
  /* --- lista filtrada --- */
  var flt=reg.filter(function(r){
@@ -15282,28 +15285,27 @@ function pasRegView(reg,sites){
   return hd+'<div class="pas-item'+(pst&&st==='inscrito'?' pending':'')+'"><div class="pas-item-l"><b>'+esc(r.title)+'</b><span>'+esc(r.date)+' · '+esc(r.time)+' · '+esc(r.siteName||'')+'</span><span class="pas-item-n">'+esc(r.people)+' '+((+r.people)===1?'persona':'personas')+(r.note?' · '+esc(r.note):'')+'</span></div><div class="pas-item-r">'+chips+'<button type="button" class="pas-item-x" title="Registrar asistencia" onclick="pasStatus(\''+r.id+'\',\'asisti\')" aria-label="Registrar asistencia">✓</button><button type="button" class="pas-item-x" title="Marcar no asistida" onclick="pasStatus(\''+r.id+'\',\'no\')" aria-label="Marcar como no asistida">✗</button><button type="button" class="pas-item-x" title="Añadir al calendario" onclick="pasIcs(\''+r.id+'\')" aria-label="Añadir al calendario">📅</button><button type="button" class="pas-item-x" title="Editar" onclick="pasEdit(\''+r.id+'\')" aria-label="Editar celebración">✎</button><button type="button" class="pas-item-x" title="Eliminar" onclick="pasDel(\''+r.id+'\')" aria-label="Eliminar celebración">🗑</button></div></div>';
  }).join('')}
  h+='</div><p class="pas-hint">✓ Registrar asistencia · ✗ No asistí · 📅 Añadir al calendario · 🗑 Eliminar</p></section>';
- h+=kSection('special')+pasSitesSection(sites);
+ h+=kSection('special')+pasLitCard()+'<p class="pas-hint pas-sites-link">Los horarios de cada parroquia, la favorita y añadir un centro están en Recursos. <button type="button" class="pas-btn pas-btn-ghost" onclick="pasTab(\'res\')">Ver parroquias y centros</button></p>';
  h+='</div>';return h;
 }
 function pasAttView(att,sites){
  var h='<section class="pas-card pas-wide"><header class="pas-card-h"><div class="pas-card-eyebrow">Registro</div><h3>Asistencia a actos pastorales</h3><p>Marca los actos a los que asistes: eucaristías, oración de la mañana, retiros, catequesis, convivencias o voluntariado.</p></header>';
- h+='<div class="pas-form"><label class="pas-f"><span>Acto pastoral</span><input id="pasAName" maxlength="90" placeholder="Ej.: Retiro de Adviento"></label>';
+ h+='<details class="pas-quick" id="pasAFormD"'+(pasAEditId||pasAOpen?' open':'')+' ontoggle="pasAToggle(this.open)"><summary class="pas-btn solid">'+(pasAEditId?'Editar acto':'Añadir acto')+'</summary><div class="pas-form"><label class="pas-f"><span>Acto pastoral</span><input id="pasAName" maxlength="90" placeholder="Ej.: Retiro de Adviento"></label>';
  h+='<label class="pas-f"><span>Fecha</span><input type="date" id="pasADate"></label>';
  h+='<label class="pas-f"><span>Tipo</span><select id="pasAType"><option>Eucaristía</option><option>Oración</option><option>Retiro</option><option>Catequesis</option><option>Convivencia</option><option>Voluntariado</option><option>Otro</option></select></label>';
- h+='<label class="pas-f"><span>Lugar</span><input id="pasAWhere" maxlength="120" placeholder="Ej.: Capilla del centro"></label>';
- h+='<label class="pas-f"><span>Nota</span><input id="pasANote" maxlength="200" placeholder="Opcional"></label>';
- h+='<button type="button" class="pas-btn solid" onclick="pasAttAdd()">'+(pasAEditId?'Guardar cambios':'Añadir registro')+'</button>'+(pasAEditId?'<button type="button" class="pas-btn" onclick="pasAEditCancel()">Cancelar</button>':'')+'</div>';
+ h+='<details class="pas-form-more"'+(pasAEditId?' open':'')+'><summary>Más opciones</summary><div class="pas-form"><label class="pas-f"><span>Lugar</span><input id="pasAWhere" maxlength="120" placeholder="Ej.: Capilla del centro"></label>';
+ h+='<label class="pas-f"><span>Nota</span><input id="pasANote" maxlength="200" placeholder="Opcional"></label></div></details>';
+ h+='<button type="button" class="pas-btn solid" onclick="pasAttAdd()">'+(pasAEditId?'Guardar cambios':'Añadir registro')+'</button>'+(pasAEditId?'<button type="button" class="pas-btn" onclick="pasAEditCancel()">Cancelar</button>':'')+'</div></details>';
+ var tot0={};att.forEach(function(r){tot0[r.type]=(tot0[r.type]||0)+1});
+ if(att.length){h+='<div class="pas-sum"><div><b>'+att.length+'</b><span>Actos totales</span></div>';Object.keys(tot0).forEach(function(t){h+='<div><b>'+tot0[t]+'</b><span>'+esc(t)+'</span></div>'});h+='</div>';h+='<div class="pas-chart-card"><div class="pas-site-k">Actos por mes (últimos 12)</div>'+attChartHTML(att)+'</div>'}
  var TYPES=['Eucaristía','Oración','Retiro','Catequesis','Convivencia','Voluntariado','Otro'];
  if(att.length)h+='<div class="pas-filters"><input type="search" id="pasAQ" placeholder="Buscar acto, lugar o nota…" value="'+eattr(pasAQ)+'" oninput="pasASearch(this.value)" aria-label="Buscar actos"><select id="pasAFT" onchange="pasAType(this.value)" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>'+TYPES.map(function(x){return'<option'+(pasAT===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>';
  h+='<div class="pas-list">';
- if(!att.length)h+='<div class="pas-empty">Todavía no hay registros de asistencia.</div>';
+ if(!att.length)h+='<div class="pas-empty">Todavía no has anotado ningún acto. Usa «Añadir acto» para registrar el primero.</div>';
  else{var aq=pasAQ.toLowerCase(),fl=att.filter(function(r){return(!pasAT||r.type===pasAT)&&(!aq||(r.name+' '+(r.where||'')+' '+(r.note||'')).toLowerCase().indexOf(aq)>-1)}).sort(function(x,y){return x.date<y.date?1:-1});
   if(!fl.length)h+='<div class="pas-empty">Ningún resultado con los filtros actuales.</div>';
   h+=fl.map(function(r){return '<div class="pas-item"><div class="pas-item-l"><b>'+esc(r.name)+'</b><span>'+esc(r.date)+' · '+esc(r.type)+(r.where?' · '+esc(r.where):'')+'</span>'+(r.note?'<span class="pas-item-n">'+esc(r.note)+'</span>':'')+'</div><div class="pas-item-r"><button type="button" class="pas-item-x" title="Editar" onclick="pasAEdit(\''+r.id+'\')" aria-label="Editar registro">✎</button><button type="button" class="pas-item-x" title="Eliminar" onclick="pasAttDel(\''+r.id+'\')" aria-label="Eliminar registro">🗑</button></div></div>'}).join('')}
  h+='</div>';
- var tot={};att.forEach(function(r){tot[r.type]=(tot[r.type]||0)+1});
- if(att.length){h+='<div class="pas-sum"><div><b>'+att.length+'</b><span>Actos totales</span></div>';Object.keys(tot).forEach(function(t){h+='<div><b>'+tot[t]+'</b><span>'+esc(t)+'</span></div>'});h+='</div>'}
- if(att.length)h+='<div class="pas-chart-card"><div class="pas-site-k">Actos por mes (últimos 12)</div>'+attChartHTML(att)+'</div>';
  h+='</section>';return h;
 }
 /* --- elegir horario de misa al elegir centro --- */
@@ -15323,7 +15325,7 @@ window.pasAdd=function(){
  a.sort(function(x,y){return(x.date+x.time)<(y.date+y.time)?-1:1});if(!save(a))return;pasFormOpen=false;say(stv==='inscrito'?'Guardado en tu agenda personal. No se ha enviado ninguna inscripción al centro.':'Asistencia anotada en este navegador.');['pasTitle','pasNote','pasMass','pasTime','pasRep','pasState','pasOName','pasOCity','pasOCountry','pasOTime'].forEach(function(i){var e=document.getElementById(i);if(e)e.value=''});renderCurrentView();
 };
 window.pasDateChange=function(){var de=document.getElementById('pasDate'),st=document.getElementById('pasState');pasSiteChange();if(de&&st&&de.value){var past=de.value<ymd(new Date());if(past&&st.value==='inscrito')st.value='asisti';else if(!past&&st.value!=='inscrito')st.value='inscrito'}};
-window.pasPast=function(){if(pasMode!=='mass'){pasMode='mass';renderCurrentView()}var g=function(i){return document.getElementById(i)},de=g('pasDate'),st=g('pasState'),ti=g('pasTitle');if(!de)return;pasFormOpen=true;var fd=g('pasFormD');if(fd)fd.open=true;var d=new Date();d.setDate(d.getDate()-1);de.value=ymd(d);if(st)st.value='asisti';pasSiteChange();if(ti){if(!ti.value)ti.value='Misa';ti.scrollIntoView({behavior:'smooth',block:'center'})}try{de.focus({preventScroll:true})}catch(e){}};
+window.pasPast=function(){if(pasMode!=='mass'){pasMode='mass';renderCurrentView()}var g=function(i){return document.getElementById(i)},de=g('pasDate'),st=g('pasState'),ti=g('pasTitle');if(!de)return;pasFormOpen=true;var fd=g('pasFormD');if(fd)fd.open=true;var d=new Date();d.setDate(d.getDate()-1);de.value=ymd(d);if(st)st.value='asisti';pasSiteChange();if(ti){if(!ti.value)ti.value='Celebración Eucarística';ti.scrollIntoView({behavior:'smooth',block:'center'})}try{de.focus({preventScroll:true})}catch(e){}};
 window.pasASearch=function(v){pasAQ=String(v||'');clearTimeout(pasAQT);pasAQT=setTimeout(renderCurrentView,150)};
 window.pasAType=function(v){pasAT=v;renderCurrentView()};
 window.pasAEdit=function(id){var r=loadAtt().filter(function(x){return x.id===id})[0];if(!r)return;pasAEditId=id;renderCurrentView();var g=function(i){return document.getElementById(i)};if(!g('pasAName'))return;g('pasAName').value=r.name;g('pasADate').value=r.date;g('pasAType').value=r.type;g('pasAWhere').value=r.where||'';g('pasANote').value=r.note||'';g('pasAName').scrollIntoView({behavior:'smooth',block:'center'})};
@@ -15374,12 +15376,12 @@ window.pasAttAdd=function(){
  var n=document.getElementById('pasAName').value.trim(), d=document.getElementById('pasADate').value, t=document.getElementById('pasAType').value, w=document.getElementById('pasAWhere').value.trim(), nt=document.getElementById('pasANote').value.trim();
  if(!n||!d)return alert('Completa el acto y la fecha.');
  var a=loadAtt();if(pasAEditId){a.forEach(function(r){if(r.id===pasAEditId){r.name=n;r.date=d;r.type=t;r.where=w;r.note=nt}});pasAEditId=''}else a.push({id:uid(),name:n,date:d,type:t,where:w,note:nt});
- a.sort(function(x,y){return x.date<y.date?-1:1});saveAtt(a);['pasAName','pasANote','pasAWhere'].forEach(function(i){var e=document.getElementById(i);if(e)e.value=''});renderCurrentView();
+ a.sort(function(x,y){return x.date<y.date?-1:1});saveAtt(a);['pasAName','pasANote','pasAWhere'].forEach(function(i){var e=document.getElementById(i);if(e)e.value=''});pasAOpen=false;renderCurrentView();
 };
 window.pasAttDel=function(id){var a=loadAtt();a=a.filter(function(r){return r.id!==id});saveAtt(a);renderCurrentView()};
 
 /* ===== Mejoras v6: agenda, favorita, horarios, TV, copia ===== */
-var pasFormOpen=false;
+var pasFormOpen=false,pasAOpen=false;window.pasAToggle=function(o){pasAOpen=!!o};
 window.pasFormToggle=function(o){pasFormOpen=!!o};
 function nowKey(){var n=new Date();return ymd(n)+p2(n.getHours())+':'+p2(n.getMinutes())}
 function planList(reg){var nk=nowKey();return reg.filter(function(r){return(r.status||'inscrito')==='inscrito'&&(r.date+r.time)>=nk}).sort(function(x,y){return(x.date+x.time)<(y.date+y.time)?-1:1})}
@@ -15410,8 +15412,8 @@ function siteCard(s,fav){
  var exs=Object.keys(ex).filter(function(k){return k.indexOf(s.id+'|')===0&&k.slice(-10)>=today}).sort();
  var rel=mins==null?'—':mins<60?'en '+Math.max(mins,1)+' min':mins<1440?'en '+Math.round(mins/60)+' h':(nx.date===ymd(new Date(Date.now()+864e5))?'mañana':'el '+nx.when.toLocaleDateString((window.__mpLoc||'es-ES'),{weekday:'long'}));
  return'<div class="pas-site'+(fav?' is-def':'')+'"><div class="pas-site-h"><b>'+esc(s.n)+(fav?' <em class="pas-def">Favorita</em>':'')+'</b><span>'+esc(s.a)+'</span>'+(s.custom?' <button type="button" class="pas-item-x" title="Eliminar centro" onclick="pasSiteDel(\''+s.id+'\')" aria-label="Eliminar centro">🗑</button>':'')+'</div>'+
- (nx?'<div class="pas-next-mass"><span class="pas-next-t">'+esc(nx.time)+'</span><span class="pas-next-l">'+strip(nx.label)+langChip(nx.label)+'</span><span class="pas-next-rel">'+rel+'</span></div>':'<div class="pas-next-mass"><span class="pas-next-l">Sin horario</span></div>')+
- '<div class="pas-site-act">'+(nx?'<button type="button" class="pas-btn" data-sid="'+s.id+'" data-date="'+nx.date+'" data-time="'+esc(nx.time)+'" data-label="'+esc(nx.label)+'" onclick="pasQuick(this)">Añadir a mi agenda</button>':'')+(fav?'':'<button type="button" class="pas-btn pas-btn-ghost" onclick="pasFav(\''+s.id+'\')">Establecer como favorita</button>')+'</div>'+
+ (nx?'<div class="pas-next-mass"><span class="pas-next-t">'+esc(nx.time)+'</span><span class="pas-next-l">'+strip(pasEuc(nx.label))+langChip(nx.label)+'</span><span class="pas-next-rel">'+rel+'</span></div>':'<div class="pas-next-mass"><span class="pas-next-l">Sin horario</span></div>')+
+ '<div class="pas-site-act">'+(nx?'<button type="button" class="pas-btn" data-sid="'+s.id+'" data-date="'+nx.date+'" data-time="'+esc(nx.time)+'" data-label="'+esc(pasEuc(nx.label))+'" onclick="pasQuick(this)">Añadir a mi agenda</button>':'')+(fav?'':'<button type="button" class="pas-btn pas-btn-ghost" onclick="pasFav(\''+s.id+'\')">Establecer como favorita</button>')+'</div>'+
  '<details class="pas-more"><summary>Horarios por día</summary><div class="pas-site-cols pas-site-cols3">'+dayCol('Laborables',D.wd)+dayCol('Sábados',D.sa)+dayCol('Domingos',D.su)+'</div>'+
  (exs.length?'<div class="pas-site-k">Excepciones de fecha</div>'+exs.map(function(k){return'<div><b>'+esc(k.slice(-10))+'</b><span>'+(ex[k].length?ex[k].map(function(x){return esc(x[0])}).join(', '):'Sin misas')+'</span> <button type="button" class="pas-item-x" onclick="pasExDel(\''+k+'\')" aria-label="Quitar excepción">✗</button></div>'}).join(''):'')+
  '<p><button type="button" class="pas-btn" onclick="pasExAdd(\''+s.id+'\')">Añadir excepción de fecha</button></p>'+
@@ -15542,21 +15544,45 @@ window.pasKDel=function(id){
  if(typeof window.toast==='function')window.toast('Elemento eliminado.',{undo:function(){var b=kAll();b.push(g);kSave(b);renderCurrentView()}});
 };
 window.pasKIcs=function(id){var r=kAll().filter(function(x){return x.id===id})[0];if(r&&r.date)pasDownload('pastoral-'+r.date+'.ics',icsBuild([{id:r.id,date:r.date,time:r.time||'09:00',title:r.title,siteName:r.place||'',site:'',note:r.note||''}]),'text/calendar')};
+function pasSeason(n){var y=n.getFullYear(),t=new Date(y,n.getMonth(),n.getDate()).getTime(),D=864e5,E=easter(y).getTime(),xm=new Date(y,11,25).getTime(),ls=litSeason(n);
+ if(ls==='v')return(t>=E-46*D&&t<E)?['cuaresma','Cuaresma']:['adviento','Adviento'];
+ if(ls==='g')return['pascua','Tiempo de Pascua'];
+ if(t>=xm)return['navidad','Tiempo de Navidad'];
+ var j=new Date(y,0,6),b=new Date(y,0,6+((7-j.getDay())%7||7)).getTime();
+ return t<=b?['navidad','Tiempo de Navidad']:['ordinario','Tiempo ordinario']}
+function pasCountdown(date,time){var p=parseYMD(date),t=String(time||'00:00').split(':');if(!p)return'';var d=new Date(p.getFullYear(),p.getMonth(),p.getDate(),+t[0]||0,+t[1]||0),now=new Date(),ms=d-now;if(ms<0)return'En curso';var m=Math.round(ms/6e4);if(m<60)return'En '+m+' min';
+ if(d.toDateString()===now.toDateString())return'Hoy, en '+Math.floor(m/60)+' h '+p2(m%60)+' min';
+ var dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);return dd===1?'Mañana':'En '+dd+' días'}
+function pasRosette(){var o='<svg class="pas-rosette" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="22"/>',i,a,x,y;
+ for(i=0;i<12;i++){a=i*Math.PI/6;x=100+Math.cos(a)*92;y=100+Math.sin(a)*92;o+='<line x1="'+(100+Math.cos(a)*22).toFixed(1)+'" y1="'+(100+Math.sin(a)*22).toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'"/><circle cx="'+(100+Math.cos(a+Math.PI/12)*78).toFixed(1)+'" cy="'+(100+Math.sin(a+Math.PI/12)*78).toFixed(1)+'" r="9"/>'}
+ return o+'</g></svg>'}
+function pasWeekStrip(reg,att){var now=new Date(),ev={},at={},i,h='';
+ reg.concat(kAll().filter(function(r){return KINDS[r.kind]&&KINDS[r.kind].agenda&&r.date})).forEach(function(r){ev[r.date]=(ev[r.date]||0)+1});att.forEach(function(r){at[r.date]=(at[r.date]||0)+1});
+ for(i=0;i<7;i++){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i),k=ymd(d),e=ev[k]||0,a=at[k]||0,nm=d.toLocaleDateString((window.__mpLoc||'es-ES'),{weekday:'long',day:'numeric',month:'long'});
+  h+='<button type="button" class="pas-wk-d'+(i===0?' today':'')+(e||a?' has':'')+'" onclick="pasCalPick('+d.getFullYear()+','+d.getMonth()+','+d.getDate()+')" aria-label="'+esc(nm.charAt(0).toUpperCase()+nm.slice(1))+(i===0?', hoy':'')+(e?', '+e+(e===1?' celebración':' celebraciones'):'')+(a?', '+a+(a===1?' acto pastoral':' actos pastorales'):'')+'"><span>'+d.toLocaleDateString((window.__mpLoc||'es-ES'),{weekday:'short'}).replace('.','').slice(0,3)+'</span><b>'+d.getDate()+'</b><i aria-hidden="true">'+(e?'<u class="w-r"></u>':'')+(a?'<u class="w-a"></u>':'')+'</i></button>'}
+ return'<section class="pas-week" aria-label="Próximos siete días"><h2 class="pas-week-h">Próximos 7 días</h2><div class="pas-wk">'+h+'</div></section>'}
+function pasBars(reg,att){var now=new Date(),rows=[],i,mx=1,tot=0,mn=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+ for(i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1),k=d.getFullYear()+'-'+p2(d.getMonth()+1),n=reg.filter(function(r){return r.status==='asisti'&&String(r.date).slice(0,7)===k}).length+att.filter(function(r){return String(r.date).slice(0,7)===k}).length;rows.push([mn[d.getMonth()],n,i===0]);tot+=n;if(n>mx)mx=n}
+ return'<div class="pas-bars" role="img" aria-label="Asistencias por mes en los últimos seis meses: '+rows.map(function(r){return r[0]+' '+r[1]}).join(', ')+'">'+rows.map(function(r){return'<div class="pas-bar6'+(r[2]?' now':'')+'"><b>'+r[1]+'</b><i style="--h:'+(r[1]?Math.max(.1,r[1]/mx).toFixed(2):.04)+'"></i><span>'+r[0]+'</span></div>'}).join('')+'</div>'}
+function pasEuc(l){return String(l==null?'':l).replace(/^Misa\b/,'Celebración Eucarística')}
 function pasHomeView(reg,sites,att){
  var s=sites.filter(function(x){return x.id===DEF})[0]||sites[0],now=new Date(),nk=ymd(now)+p2(now.getHours())+':'+p2(now.getMinutes());
  var up=reg.filter(function(r){return(r.status||'inscrito')==='inscrito'&&(r.date+r.time)>=nk}).sort(function(x,y){return(x.date+x.time)<(y.date+y.time)?-1:1})[0];
  var nx=s?nextMass(s):null,gl=goalGet(),mk=ymd(now).slice(0,7),mc=reg.filter(function(r){return r.status==='asisti'&&String(r.date).slice(0,7)===mk}).length,pct=gl?Math.min(100,Math.round(mc/gl*100)):0;
  var h='';
- var bk=bkAge();if(bk<0||bk>=30)h+='<p class="pas-hint pas-bk" role="status">'+(bk<0?'Todavía no has hecho ninguna copia de seguridad.':'Han pasado '+bk+' días desde tu última copia de seguridad.')+' Una copia propia te protege si borras los datos del navegador. <button type="button" class="pas-btn" onclick="pasBackup()">Descargar copia ahora</button></p>';
+ var bk=bkAge(),bkH='';if(bk<0||bk>=30)bkH='<p class="pas-hint pas-bk" role="status">'+(bk<0?'Todavía no has hecho ninguna copia de seguridad.':'Han pasado '+bk+' días desde tu última copia de seguridad.')+' Una copia propia te protege si borras los datos del navegador. <button type="button" class="pas-btn" onclick="pasBackup()">Descargar copia ahora</button></p>';
  var lit=liturgy(now);if(lit)h+='<p class="pas-lit"><span aria-hidden="true"></span>'+esc(lit)+'</p>';
- h+='<section class="pas-hero pas-hero-min" aria-label="Próxima celebración"><div class="pas-hero-eye">Próxima celebración</div>';
+ var ss=pasSeason(now),cdn=up?pasCountdown(up.date,up.time):nx?pasCountdown(nx.date,nx.time):'';
+ h+='<section class="pas-hero pas-hero-min pas-hero-s s-'+ss[0]+'" aria-label="Próxima celebración">'+pasRosette()+'<div class="pas-hero-top"><div class="pas-hero-eye">Próxima celebración</div><span class="pas-season"><i aria-hidden="true"></i>'+ss[1]+'</span></div>';
  if(up){h+='<div class="pas-min-when"><time datetime="'+esc(up.date)+'T'+esc(up.time)+'">'+esc(longDate(up.date,{weekday:'long',day:'numeric',month:'long'}))+' · '+esc(up.time)+'</time></div><h3>'+esc(up.title)+'</h3><p class="pas-hero-addr">'+esc(up.siteName||'')+' · En tu agenda</p>'}
- else if(nx){h+='<div class="pas-min-when"><time datetime="'+nx.date+'T'+esc(nx.time)+'">'+esc(longDate(nx.date,{weekday:'long',day:'numeric',month:'long'}))+' · '+esc(nx.time)+'</time></div><h3>'+strip(nx.label)+'</h3><p class="pas-hero-addr">'+esc(s.n)+' · Horario de referencia, confirma con el centro</p>'}
+ else if(nx){h+='<div class="pas-min-when"><time datetime="'+nx.date+'T'+esc(nx.time)+'">'+esc(longDate(nx.date,{weekday:'long',day:'numeric',month:'long'}))+' · '+esc(nx.time)+'</time></div><h3>'+strip(pasEuc(nx.label))+'</h3><p class="pas-hero-addr">'+esc(s.n)+' · Horario de referencia, confirma con el centro</p>'}
  else h+='<h3>Sin celebraciones previstas</h3><p class="pas-hero-addr">Añade la primera a tu agenda.</p>';
- h+='<div class="pas-hero-act"><button type="button" class="pas-btn solid" onclick="pasStartMass()">Añadir <span aria-hidden="true">+</span></button>'+(!up&&nx&&s?'<button type="button" class="pas-btn pas-btn-ghost" data-sid="'+s.id+'" data-date="'+nx.date+'" data-time="'+esc(nx.time)+'" data-label="'+esc(nx.label)+'" onclick="pasQuick(this)">Apuntar esta</button>':'')+'<button type="button" class="pas-btn pas-btn-ghost" onclick="pasPast()">Registrar asistencia</button></div></section>';
- h+='<section class="pas-month" aria-label="Resumen del mes"><div class="pas-month-h"><span class="pas-card-eyebrow">Este mes</span><label class="pas-goal-f">Objetivo de misas <input id="pasGoalIn" type="number" inputmode="numeric" min="0" max="31" value="'+(gl||'')+'" placeholder="0" onchange="pasGoalSet(this.value)"></label></div>'+
-  '<p class="pas-month-t"><b>'+mc+'</b>'+(gl?' de '+gl+' misas':' misas asistidas')+'</p>'+(gl?'<div class="pas-goal-bar" role="progressbar" aria-label="Objetivo de asistencia del mes" aria-valuemin="0" aria-valuemax="'+gl+'" aria-valuenow="'+Math.min(mc,gl)+'"><i style="width:'+pct+'%"></i></div>':'<p class="pas-hint">Escribe un número para fijar tu objetivo mensual.</p>')+'</section>';
- h+='<div class="pas-grid pas-home-grid"><section class="pas-card"><header class="pas-card-h"><div class="pas-card-eyebrow">Accesos rápidos</div></header><div class="pas-shortcuts pas-shortcuts3"><button type="button" class="pas-shortcut" onclick="pasStartMass()"><b>Añadir una celebración</b><i aria-hidden="true">↗</i></button><button type="button" class="pas-shortcut" onclick="pasTab(\'att\')"><b>Registrar asistencia</b><i aria-hidden="true">↗</i></button><button type="button" class="pas-shortcut" onclick="pasTab(\'act\')"><b>Retiros y voluntariado</b><i aria-hidden="true">↗</i></button></div></section><aside class="pas-card pas-cal-card"><header class="pas-card-h"><div class="pas-card-eyebrow">Mi calendario</div></header>'+calHTML(reg.concat(kAll().filter(function(r){return KINDS[r.kind].agenda&&r.date})),att)+'</aside></div>';
+ if(cdn)h+='<p class="pas-count">'+esc(cdn)+'</p>';
+ h+='<div class="pas-hero-act"><button type="button" class="pas-btn solid" aria-label="Añadir una celebración a mi agenda" onclick="pasStartMass()">Añadir <span aria-hidden="true">+</span></button>'+(!up&&nx&&s?'<button type="button" class="pas-btn pas-btn-ghost" aria-label="Apuntar la misa del '+esc(longDate(nx.date,{weekday:'long',day:'numeric',month:'long'}))+' a las '+esc(nx.time)+'" data-sid="'+s.id+'" data-date="'+nx.date+'" data-time="'+esc(nx.time)+'" data-label="'+esc(pasEuc(nx.label))+'" onclick="pasQuick(this)">Apuntar esta</button>':'')+'<button type="button" class="pas-btn pas-btn-ghost" onclick="pasPast()">Registrar asistencia</button></div></section>';
+ h+=pasWeekStrip(reg,att);
+ var RR=44,LL=2*Math.PI*RR,vv=gl?Math.min(1,mc/gl):0;
+ h+='<section class="md-ring pas-ring" aria-label="Resumen del mes"><svg viewBox="0 0 120 120" role="img" aria-label="'+mc+(gl?' de '+gl:'')+' misas asistidas este mes"><circle cx="60" cy="60" r="'+RR+'" class="f79-pista"/><circle cx="60" cy="60" r="'+RR+'" class="f79-arco a1" stroke-dasharray="'+LL.toFixed(1)+'" style="--L:'+LL.toFixed(1)+';--v:'+(LL*(1-vv)).toFixed(1)+'" stroke-dashoffset="'+(LL*(1-vv)).toFixed(1)+'"/></svg><div class="f79-leyenda"><h2>Este mes</h2><ul><li class="a1"><b>'+mc+'</b>'+(gl?' de '+gl:'')+' misas asistidas</li></ul><details class="f79-aj"><summary>'+(gl?'Cambiar el objetivo':'Fijar un objetivo')+'</summary><label class="f79-meta pas-goal-f">Objetivo de misas <input id="pasGoalIn" type="number" inputmode="numeric" min="0" max="31" value="'+(gl||'')+'" placeholder="0" onchange="pasGoalSet(this.value)"></label></details></div></section>';
+ h+='<div class="pas-grid pas-home-grid"><section class="pas-card"><header class="pas-card-h"><div class="pas-card-eyebrow">Tu constancia · últimos 6 meses</div></header>'+pasBars(reg,att)+'<div class="pas-shortcuts pas-shortcuts3"><button type="button" class="pas-shortcut" aria-label="Retiros y voluntariado, abre la sección Actividades" onclick="pasTab(\'act\')"><b>Retiros y voluntariado</b><i aria-hidden="true">→</i></button></div></section><aside class="pas-card pas-cal-card"><header class="pas-card-h"><div class="pas-card-eyebrow">Mi calendario</div></header>'+calHTML(reg.concat(kAll().filter(function(r){return KINDS[r.kind].agenda&&r.date})),att)+'</aside></div>'+bkH;
  return h;
 }
 window.pasAgF=function(k,v){pasAg[k]=v;renderCurrentView()};
@@ -15582,7 +15608,7 @@ function pasAgendaView(reg,att){
 }
 function pasActView(){return'<div class="pas-grid pas-grid1">'+kSection('retreat')+kSection('service')+'</div>'}
 function pasDirCard(){return'<section class="pas-card"><header class="pas-card-h"><div class="pas-card-eyebrow">Recursos de Barcelona</div><h3>Directorio de centros</h3><p>La información oficial es siempre la del centro. Esto es solo un directorio de consulta, separado de tus registros.</p></header><div class="pas-list">'+allSites().map(function(x){return'<div class="pas-item"><div class="pas-item-l"><b>'+esc(x.n)+'</b><span>'+esc(x.a)+(x.t&&x.t!=='—'?' · Tel. '+esc(x.t):'')+'</span></div><div class="pas-item-r">'+(x.src?'<a class="pas-btn" href="https://'+esc(x.src)+'" target="_blank" rel="noopener">Web oficial</a>':'')+'<a class="pas-btn" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.a)+'" target="_blank" rel="noopener">Cómo llegar</a></div></div>'}).join('')+'</div></section>'}
-function pasResView(){return'<div class="pas-grid pas-grid1">'+kSection('lib')+kSection('diary')+kSection('contact')+pasDirCard()+'</div>'}
+function pasResView(){return'<div class="pas-grid pas-grid1">'+pasSitesSection(allSites().sort(function(x,y){return(y.id===DEF)-(x.id===DEF)}))+kSection('lib')+kSection('diary')+kSection('contact')+pasDirCard()+'</div>'}
 
 /* ===== v8: panel de administración ===== */
 var adEd='',PK=['daw_pastoral','daw_pastoral_att','daw_pastoral_sites','daw_pastoral_items','daw_pastoral_ex','daw_pastoral_fav','daw_pastoral_goal','daw_pastoral_over','daw_pastoral_lastbk','daw_pastoral_reminders','daw_pastoral_reminder_seen'];
@@ -16089,7 +16115,7 @@ new MutationObserver(function(){
   window.pasRenderReminderUI=function(container){
     var root=container.querySelector('.pas');if(!root||root.classList.contains('pas-tv'))return;
     var mode=root.dataset.pasMode,s=settings();
-    if(['home','agenda','mass','admin'].indexOf(mode)>=0){
+    if(['home'].indexOf(mode)>=0){
       var holder=document.createElement('div');holder.innerHTML=panel();
       var hero=root.querySelector('.pas-hero'),tools=root.querySelector('.pas-toolbox');
       if(hero)hero.after(holder.firstElementChild);else if(tools)tools.before(holder.firstElementChild);
@@ -27079,7 +27105,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.94 · Fase 81';
+ window.__APP_VER='v0.96 · Fase 84';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -29686,6 +29712,134 @@ html:root:root:root[data-theme="dark"] body .md-ring li.a2::before{background-co
 html:root:root:root[data-theme="dark"] body .md-ring .f79-arco.a3{stroke:#dcc583}
 html:root:root:root[data-theme="dark"] body .md-ring li.a3::before{background-color:#dcc583}
 </style>
+<style id="fase82-pastoral">
+/* Fase 82 · Pastoral: orden, una sola fila de pestañas, avisos compactos, calendario con formas */
+html:root:root:root body .pas .pas-tabs .pas-tab{white-space:nowrap;letter-spacing:.02em}
+@media (max-width:720px){
+html:root:root:root body .pas .pas-tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:8px;padding:2px 0 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+html:root:root:root body .pas .pas-tabs::-webkit-scrollbar{display:none}
+html:root:root:root body .pas .pas-tabs .pas-tab{flex:0 0 auto;padding:8px 16px;min-height:44px;scroll-snap-align:start}
+}
+html:root:root:root body .pas .pas-hero-min,html:root:root:root body .pas .pas-hero-min .pas-hero-eye,html:root:root:root body .pas .pas-hero-min h3,html:root:root:root body .pas .pas-hero-min .pas-hero-addr,html:root:root:root body .pas .pas-min-when{text-align:left}
+html:root:root:root body .pas .pas-hero-min .pas-hero-act{justify-content:flex-start}
+html:root:root:root body .pas .pas-min-when{font-size:1.0625rem;font-weight:600;text-transform:none}
+html:root:root:root body .pas .pas-cal-h b{text-transform:none}
+html:root:root:root body .pas .pas-min-when::first-letter,html:root:root:root body .pas .pas-cal-h b::first-letter{text-transform:uppercase}
+html:root:root:root body .pas .pas-cal-d{position:relative}
+html:root:root:root body .pas .pas-cal-d.has-reg::after{content:"";position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#7a5f17}
+html:root:root:root body .pas .pas-cal-d.has-att::before{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;border:2px solid #2f6b4a;box-sizing:border-box}
+html:root:root:root body .pas .pas-cal-leg .dot-reg{width:8px;height:8px;border-radius:50%;background:#7a5f17}
+html:root:root:root body .pas .pas-cal-leg .dot-att{width:10px;height:10px;border-radius:50%;background:transparent;border:2px solid #2f6b4a;box-sizing:border-box}
+html:root:root:root body .pas .pas-cal-leg .dot-v{width:10px;height:10px;border-radius:2px;background:#8b719e}
+html:root:root:root body .pas .pas-cal-leg .dot-g{width:9px;height:9px;border-radius:1px;background:#a88b4a;transform:rotate(45deg)}
+html:root:root:root body .pas .pas-reminder-config{padding:12px 16px}
+html:root:root:root body .pas .pas-reminder-config .pas-card-eyebrow{display:none}
+html:root:root:root body .pas .pas-reminder-config h3{font-size:1rem;margin:0}
+html:root:root:root body .pas .pas-reminder-config .pas-reminder-state{margin:2px 0 0;font-size:.875rem}
+html:root:root:root body .pas .pas-reminder-top{flex-wrap:nowrap;gap:12px}
+html:root:root:root body .pas .pas-reminder-top .pas-btn{flex:none;min-height:44px;box-shadow:none}
+html:root:root:root body .pas .pas-reminder-top .pas-btn:focus-visible{outline:2px solid var(--pv-ink);outline-offset:2px}
+html:root:root:root body .pas .pas-reminder-next{margin:8px 0 0;font-size:.875rem}
+html:root:root:root body .pas .pas-rem-d{margin-top:6px;border-top:1px solid var(--pv-line)}
+html:root:root:root body .pas .pas-rem-d>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.875rem;color:var(--pv-muted)}
+html:root:root:root body .pas .pas-rem-d .pas-reminder-controls{margin-top:4px}
+html:root:root:root body .pas .pas-ring{margin:var(--space-4,16px) 0}
+html:root:root:root body .pas .pas-ring .pas-goal-f input{width:5rem}
+html:root:root:root body .pas .pas-notice{border:0;background:none;padding:var(--space-3,12px) 0;font-size:.8125rem}
+html:root:root:root body .pas .pas-reminder-top .pas-btn[aria-pressed="true"]{outline:0}
+html:root:root:root body .pas .pas-reminder-top .pas-btn[aria-pressed="true"]:focus-visible{outline:2px solid var(--pv-ink);outline-offset:2px}
+html:root:root:root body .pas .pas-reminder-top .pas-btn{padding:8px 14px;font-size:.875rem}
+html:root:root:root body .pas .pas-ring{max-width:34rem}
+html:root:root:root[data-theme="dark"] body .pas .pas-cal-d.has-reg,html:root:root:root[data-theme="dark"] body .pas .pas-cal-d.has-att{background:#34433d;color:#e8ece9}
+html:root:root:root[data-theme="dark"] body .pas .pas-cal-d.has-reg::after{background:#dcc583}
+html:root:root:root[data-theme="dark"] body .pas .pas-cal-d.has-att::before{border-color:#8fc5ad}
+
+/* Fase 82b · Pastoral más visual: color litúrgico, rosetón, cuenta atrás, semana y constancia */
+html:root:root:root body .pas .pas-hero-s{position:relative;overflow:hidden;padding:24px 22px 26px;border:1px solid color-mix(in srgb,var(--sx) 22%,transparent);border-radius:22px;background:var(--sb);margin:0 0 var(--space-5,20px)}
+html:root:root:root body .pas .pas-hero-s.s-ordinario{--sx:#2f6b4a;--sb:#eef4ef}
+html:root:root:root body .pas .pas-hero-s.s-adviento,html:root:root:root body .pas .pas-hero-s.s-cuaresma{--sx:#6f5a86;--sb:#f3eff7}
+html:root:root:root body .pas .pas-hero-s.s-navidad,html:root:root:root body .pas .pas-hero-s.s-pascua{--sx:#7a5f17;--sb:#faf5e6}
+html:root:root:root body .pas .pas-hero-s>*{position:relative}
+html:root:root:root body .pas .pas-hero-s>.pas-rosette{position:absolute;right:-34px;top:-34px;width:200px;height:200px;color:var(--sx);opacity:.15;pointer-events:none}
+html:root:root:root body .pas .pas-hero-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:10px}
+html:root:root:root body .pas .pas-hero-top .pas-hero-eye{margin:0}
+html:root:root:root body .pas .pas-season{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--sx) 35%,transparent);background:color-mix(in srgb,#fff 65%,transparent);color:var(--sx);font-size:.8125rem;font-weight:600}
+html:root:root:root body .pas .pas-season i{width:9px;height:9px;border-radius:50%;background:var(--sx)}
+html:root:root:root body .pas .pas-count{margin:10px 0 0;font-size:.9375rem;font-weight:600;color:var(--sx)}
+html:root:root:root body .pas .pas-hero-s .pas-hero-act{margin-top:16px}
+html:root:root:root body .pas .pas-week-h{font-size:.95rem;font-weight:600;margin:var(--space-5,20px) 0 8px}
+html:root:root:root body .pas .pas-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+html:root:root:root body .pas .pas-wk-d{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:8px 0 6px;border:1px solid var(--pv-line);border-radius:14px;background:var(--pv-surface);color:var(--pv-ink);cursor:pointer;font:inherit}
+html:root:root:root body .pas .pas-wk-d span{font-size:.75rem;color:var(--pv-muted);text-transform:capitalize}
+html:root:root:root body .pas .pas-wk-d b{font-size:1.125rem;font-weight:600}
+html:root:root:root body .pas .pas-wk-d i{display:flex;gap:3px;height:9px;align-items:center}
+html:root:root:root body .pas .pas-wk-d u{display:block;width:6px;height:6px;border-radius:50%;text-decoration:none}
+html:root:root:root body .pas .pas-wk-d .w-r{background:#7a5f17}
+html:root:root:root body .pas .pas-wk-d .w-a{width:8px;height:8px;border:2px solid #2f6b4a;background:transparent;box-sizing:border-box}
+html:root:root:root body .pas .pas-wk-d.today{background:var(--pv-ink);border-color:var(--pv-ink);color:var(--pv-surface)}
+html:root:root:root body .pas .pas-wk-d.today span{color:inherit;opacity:.8}
+html:root:root:root body .pas .pas-wk-d.today .w-r{background:#e3c87c}
+html:root:root:root body .pas .pas-wk-d.today .w-a{border-color:#a7d7bf}
+html:root:root:root body .pas .pas-wk-d:focus-visible{outline:2px solid var(--pv-ink);outline-offset:2px}
+html:root:root:root body .pas .pas-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;height:150px;margin:8px 0 18px}
+html:root:root:root body .pas .pas-bar6{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+html:root:root:root body .pas .pas-bar6 b{font-size:.8125rem;font-weight:600;color:var(--pv-muted)}
+html:root:root:root body .pas .pas-bar6 i{display:block;width:100%;max-width:38px;height:calc((100% - 44px)*var(--h));border-radius:8px 8px 3px 3px;background:color-mix(in srgb,var(--pv-ink) 26%,transparent)}
+html:root:root:root body .pas .pas-bar6.now i{background:var(--pv-ink)}
+html:root:root:root body .pas .pas-bar6.now b{color:var(--pv-ink)}
+html:root:root:root body .pas .pas-bar6 span{font-size:.75rem;color:var(--pv-muted)}
+html:root:root:root[data-theme="dark"] body .pas .pas-hero-s.s-ordinario{--sx:#8fc5ad;--sb:#1f2b27}
+html:root:root:root[data-theme="dark"] body .pas .pas-hero-s.s-adviento,html:root:root:root[data-theme="dark"] body .pas .pas-hero-s.s-cuaresma{--sx:#c5b3d9;--sb:#262131}
+html:root:root:root[data-theme="dark"] body .pas .pas-hero-s.s-navidad,html:root:root:root[data-theme="dark"] body .pas .pas-hero-s.s-pascua{--sx:#dcc583;--sb:#2b271c}
+html:root:root:root[data-theme="dark"] body .pas .pas-season{background:rgba(255,255,255,.06)}
+html:root:root:root[data-theme="dark"] body .pas .pas-wk-d .w-r{background:#dcc583}
+html:root:root:root[data-theme="dark"] body .pas .pas-wk-d .w-a{border-color:#8fc5ad}
+html:root:root:root body .pas .pas-bars{height:120px}
+html:root:root:root body .pas .pas-week{margin-bottom:var(--space-4,16px)}
+html:root:root:root body .pas .pas-next-mass{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t l" "t r";column-gap:16px;row-gap:2px;align-items:center}
+html:root:root:root body .pas .pas-next-t{grid-area:t;font-size:1.75rem;line-height:1}
+html:root:root:root body .pas .pas-next-l{grid-area:l;flex:none;min-width:0}
+html:root:root:root body .pas .pas-next-rel{grid-area:r}
+html:root:root:root body .pas .pas-lang{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:.75rem;line-height:1.5;letter-spacing:.02em}
+html:root:root:root body .pas .pas-cal-d .lit-cross{position:absolute;left:5px;top:5px;width:9px;height:9px;color:var(--pv-ink);background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+html:root:root:root body .pas .pas-cal-leg .dot-l{width:9px;height:9px;border-radius:0;color:var(--pv-ink);background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+html:root:root:root body .pas .pas-readbar{display:flex;justify-content:flex-end;margin:-4px 0 var(--space-4,16px)}
+html:root:root:root body .pas .pas-sites-link{margin:var(--space-4,16px) 0}
+html:root:root:root body .pas #pasSiteF{min-height:44px;max-width:100%}
+html:root:root:root body .pas .pas-readbar{padding-right:3px}
+html:root:root:root body .pas .pas-readbar .pas-btn[aria-pressed="true"]{outline:0;background:var(--pv-ink);color:var(--pv-surface);border-color:var(--pv-ink)}
+html:root:root:root body .pas .pas-readbar .pas-btn:focus-visible{outline:2px solid var(--pv-ink);outline-offset:2px}
+</style>
+<script id="fase82-pastoral-js">
+(function(){
+ var prev=window.renderPastoralView;if(typeof prev!=='function')return;
+ window.__pasRemOpen=window.__pasRemOpen||false;
+ document.addEventListener('keydown',function(){window.__pasKb=true},true);document.addEventListener('pointerdown',function(){window.__pasKb=false},true);
+ window.renderPastoralView=function(c){
+  prev(c);
+  try{
+   var root=c.querySelector('.pas');if(!root||root.classList.contains('pas-tv'))return;
+   var cfg=root.querySelector('.pas-reminder-config');
+   if(cfg&&!cfg.dataset.f82){
+    cfg.dataset.f82='1';
+    var top=cfg.querySelector('.pas-reminder-top'),sw=top&&top.querySelector('.pas-btn'),ctl=cfg.querySelector('.pas-reminder-controls'),nx=cfg.querySelector('.pas-reminder-next'),hint=cfg.querySelector(':scope>.pas-hint');
+    if(ctl&&nx){
+     var d=document.createElement('details');d.className='pas-rem-d';d.open=!!window.__pasRemOpen;
+     var sm=document.createElement('summary');sm.textContent='Ajustes de avisos';d.appendChild(sm);d.appendChild(ctl);if(hint)d.appendChild(hint);
+     d.addEventListener('toggle',function(){window.__pasRemOpen=d.open});
+     nx.after(d);
+    }
+   }
+   var mo=c.querySelector('.pas-cal-h b');
+   root.querySelectorAll('.pas-cal-d').forEach(function(el){var x=[];if(el.dataset.lit)x.push(el.dataset.lit);if(el.classList.contains('has-reg'))x.push('hay celebraciones');if(el.classList.contains('has-att'))x.push('hay actos pastorales');el.setAttribute('aria-label',el.textContent.trim()+' de '+(mo?mo.textContent:'')+(el.classList.contains('today')?', hoy':'')+(x.length?', '+x.join(', '):''))});
+   var tb0=root.querySelector('.pas-tabs');
+   if(tb0&&!root.querySelector('.pas-readbar')){var rb=document.createElement('div'),ron=root.classList.contains('pas-read');rb.className='pas-readbar';rb.innerHTML='<button type="button" class="pas-btn pas-btn-ghost" aria-pressed="'+ron+'" onclick="pasReadToggle()">Modo lectura: '+(ron?'activado':'desactivado')+'</button>';tb0.after(rb)}
+   var tabs=root.querySelector('.pas-tabs'),on=tabs&&tabs.querySelector('.pas-tab.on');
+   if(tabs&&on&&tabs.scrollWidth>tabs.clientWidth+2)tabs.scrollLeft=Math.max(0,on.offsetLeft-16);
+  }catch(e){}
+ };
+})();
+</script>
 </body></html><style>
 #loginScreen .login-box .login-access-row{display:flex!important;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px auto 0;white-space:nowrap}
 #loginScreen .login-box .login-access-row #loginModeBtn,#loginScreen .login-box .login-access-row #redAskBtn{display:inline-flex!important;flex:0 0 auto;width:auto!important;min-width:0;margin:0!important;padding:3px 0;white-space:nowrap}
