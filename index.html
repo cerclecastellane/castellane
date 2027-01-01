@@ -19509,7 +19509,7 @@ function entries(){
 }
 const labels={tarea:'Tarea',entrega:'Trabajo',examen:'Examen',reunion:'Reunión',personal:'Evento',otro:'Evento'};
 function badge(t){const late=t.date&&t.date<dawTodayKey()&&!t.done;return `<span class="ac-status">${E(labels[t.type]||'Evento')}${late?' · Vencida':''}${t.done?' · Completada':''}${t.priority==='high'||t.priority==='alta'?' · Prioridad alta':''}</span>`}
-function row(t,controls=true){return `<article class="ac-row${t.done?' done':''}" data-key="${E(t.key)}" data-date="${E(t.date||'')}"><time>${E(t.date?(t.date===dawTodayKey()?'Hoy':t.date.slice(8)+'/'+t.date.slice(5,7)):'Sin fecha')}<br><small>${E(t.start||'')}</small></time><div>${badge(t)}<strong>${E(t.title)}</strong><small>${E(t.course||'General')}${t.note?' · '+E(t.note):''}</small>${controls?`<div class="ac-actions"><button data-action="toggle" data-key="${E(t.key)}">${t.done?'Reabrir':'Completar'}</button><button data-action="edit" data-key="${E(t.key)}">Editar</button>${['tarea','entrega','examen'].includes(t.type)?`<button data-smart-task="${E(t.key)}">Consultar asistente</button>`:''}${!t.done&&['tarea','entrega','examen'].includes(t.type)?`<button data-action="focus" data-key="${E(t.key)}">Concentrarme</button>`:''}${!t.done&&['tarea','entrega'].includes(t.type)&&t.date?`<button data-action="snooze" data-key="${E(t.key)}">Posponer un día</button>`:''}${!t.done&&['tarea','entrega'].includes(t.type)?`<button data-action="mover" data-key="${E(t.key)}" class="f77-asa" aria-label="Cambiar el orden de ${E(t.title)}: arrastra, o usa las flechas arriba y abajo">Mover</button>`:''}</div>`:''}</div></article>`}
+function row(t,controls=true){return `<article class="ac-row${t.done?' done':''}" data-key="${E(t.key)}" data-date="${E(t.date||'')}"><time>${E(t.date?(t.date===dawTodayKey()?'Hoy':t.date.slice(8)+'/'+t.date.slice(5,7)):'Sin fecha')}<br><small>${E(t.start||'')}</small></time><div>${badge(t)}<strong>${E(t.title)}</strong><small>${E(t.course||'General')}${t.note?' · '+E(t.note):''}</small>${controls?`<div class="ac-actions"><button data-action="toggle" data-key="${E(t.key)}" class="f81-main">${t.done?'Reabrir':'Completar'}</button>${!t.done&&['tarea','entrega'].includes(t.type)?`<button data-action="mover" data-key="${E(t.key)}" class="f77-asa" aria-label="Cambiar el orden de ${E(t.title)}: arrastra, o usa las flechas arriba y abajo">Mover</button>`:''}<details class="f81-mas"><summary aria-label="Más opciones de ${E(t.title)}">Más</summary><div class="f81-menu"><button data-action="edit" data-key="${E(t.key)}">Editar</button>${['tarea','entrega','examen'].includes(t.type)?`<button data-smart-task="${E(t.key)}">Consultar asistente</button>`:''}${!t.done&&['tarea','entrega','examen'].includes(t.type)?`<button data-action="focus" data-key="${E(t.key)}">Concentrarme</button>`:''}${!t.done&&['tarea','entrega'].includes(t.type)&&t.date?`<button data-action="snooze" data-key="${E(t.key)}">Posponer un día</button>`:''}</div></details></div>`:''}</div></article>`}
 const empty=s=>`<div class="ac-empty">${E(s)}</div>`;
 function nav(){const E2=Object.entries(views),btn=(v,l)=>`<button data-action="view" data-view="${v}" ${currentView===v?'aria-current="page"':''}>${l}</button>`,buttons=items=>items.map(([v,l])=>btn(v,l)).join(''),cal=['day','week','workweek','month'].indexOf(currentView)>=0,main=cal?['day','workweek','month']:['myday','concentration'],tab={day:'Día',workweek:'Semana',month:'Mes'},rest=E2.filter(([v])=>main.indexOf(v)<0),pick=(keys)=>rest.filter(([v])=>keys.indexOf(v)>=0),g1=pick(['deliveries','academicmoodle','stats','globalsearch']),g2=pick(['examenes','concentration','flashcards','quizzes','reviews','summaries','courseprogress','studyhours']),g3=pick(['smartplanner','overload','recommendations','contexthelp']),g4=pick(['unifiedcalendar','notifications','routines','calendarconflicts']),inMore=main.indexOf(currentView)<0&&views[currentView];return `<nav class="ac-nav" aria-label="${cal?'Calendario y organización académica':'Organización académica'}">${main.map(v=>btn(v==='workweek'&&currentView==='week'?'week':v,tab[v]||views[v])).join('')}<details class="study-nav more-nav" ${inMore?'open':''}><summary>Académico <span id="calNavBadge">${window.DawCalendar?.badge()||''}</span></summary><div class="more-groups"><div class="more-g"><p class="more-h">Organización</p><div class="ac-actions">${buttons(g1)}</div></div><div class="more-g"><p class="more-h">Estudio</p><div class="ac-actions">${buttons(g2)}</div></div><div class="more-g"><p class="more-h">Asistente</p><div class="ac-actions">${buttons(g3)}</div></div><div class="more-g"><p class="more-h">Calendario</p><div class="ac-actions">${buttons(g4)}</div></div></div></details></nav>`}
 function head(title,sub,action=''){return `<header class="ac-head"><div><div class="ac-kicker">Mi espacio académico</div><h1>${title}</h1><p class="ac-meta">${sub}</p></div>${action}</header>`}
@@ -19541,7 +19541,7 @@ function anilloSemana(){
  const tt=hechas+pend,p=[Math.min(1,min/(meta*60)),tt?hechas/tt:0,Math.min(1,rep/mr)],hh=(min/60).toLocaleString((window.__mpLoc||'es-ES'),{maximumFractionDigits:1});
  const arc=(r,v,c)=>{const L=2*Math.PI*r;return `<circle cx="60" cy="60" r="${r}" class="f79-pista"/><circle cx="60" cy="60" r="${r}" class="f79-arco ${c}" stroke-dasharray="${L.toFixed(1)}" style="--L:${L.toFixed(1)};--v:${(L*(1-v)).toFixed(1)}" stroke-dashoffset="${(L*(1-v)).toFixed(1)}"/>`};
  const txt=`Estudio ${hh} de ${meta} horas, tareas ${hechas} de ${tt}, repasos ${rep} de ${mr}`;
- return `<section class="md-ring" aria-label="Tu semana"><svg viewBox="0 0 120 120" role="img" aria-label="${E(txt)}">${arc(52,p[0],'a1')}${arc(40,p[1],'a2')}${arc(28,p[2],'a3')}</svg><div class="f79-leyenda"><h2>Tu semana</h2><ul><li class="a1"><b>${E(hh)} h</b> de estudio <small>objetivo ${meta} h</small></li><li class="a2"><b>${hechas}</b> ${tt?'de '+tt:''} tareas hechas</li><li class="a3"><b>${rep}</b> repasos <small>objetivo ${mr}</small></li></ul><label class="f79-meta">Objetivo de estudio<select id="f79Meta" aria-label="Objetivo semanal de estudio en horas">${[3,5,8,10,15].map(h=>`<option value="${h}"${h===meta?' selected':''}>${h} horas</option>`).join('')}</select></label></div></section>`;
+ return `<section class="md-ring" aria-label="Tu semana"><svg viewBox="0 0 120 120" role="img" aria-label="${E(txt)}">${arc(52,p[0],'a1')}${arc(40,p[1],'a2')}${arc(28,p[2],'a3')}</svg><div class="f79-leyenda"><h2>Tu semana</h2><ul><li class="a1"><b>${E(hh)} h</b> de estudio <small>objetivo ${meta} h</small></li><li class="a2"><b>${hechas}</b> ${tt?'de '+tt:''} tareas hechas</li><li class="a3"><b>${rep}</b> repasos <small>objetivo ${mr}</small></li></ul><details class="f79-aj"><summary>Cambiar el objetivo</summary><label class="f79-meta">Objetivo de estudio<select id="f79Meta" aria-label="Objetivo semanal de estudio en horas">${[3,5,8,10,15].map(h=>`<option value="${h}"${h===meta?' selected':''}>${h} horas</option>`).join('')}</select></label></details></div></section>`;
  }catch(e){return ''}
 }
 function resumenHoy(list,pending){
@@ -19635,7 +19635,7 @@ function dayView(){
  return `<div class="md-hero"><div class="md-hero-top"><div><span class="md-rel">${E(rel)} · ${E(greet)}</span><h1>${E(date.toLocaleDateString((window.__mpLoc||'es-ES'),{weekday:'long'}))}<em>${date.getDate()} de ${E(date.toLocaleDateString((window.__mpLoc||'es-ES'),{month:'long',year:'numeric'}))}</em></h1></div><label class="md-date">Fecha<input id="acDate" type="date" value="${state.date}" data-change="date"></label></div>
   ${status?`<div class="md-status">${status}</div>`:''}${isToday&&lessons.length?`<div class="md-day" title="Progreso de la jornada"><i style="width:${dayPct}%"></i></div><div class="md-daylbl"><span>${E(lessons[0].start)}</span><span>${dayPct}% de la jornada</span><span>${E(lessons[lessons.length-1].end)}</span></div>`:''}</div>
  <p class="md-line">${lessons.length} ${lessons.length===1?'clase':'clases'} · ${hrs.toLocaleString((window.__mpLoc||'es-ES'))} h lectivas${evs.length?' · '+evs.length+(evs.length===1?' examen o evento':' exámenes o eventos'):''}</p>
- ${anilloSemana()}${moodleLinea()}${resumenHoy(list,pending)}<div class="md-actions" role="group" aria-label="Accesos rápidos"><button data-action="new" class="primary">＋ Añadir pendiente</button><button type="button" data-action="view" data-view="att">Pasar lista</button><button type="button" data-action="view" data-view="diary">Escribir en el diario</button><button type="button" data-action="view" data-view="notes">Tomar apuntes</button><button type="button" data-action="view" data-view="concentration">Concentrarme</button></div>${window.DawCalendar?.noticeSummary()||''}${window.DawSmart?.daySummary(state.date)||''}
+ ${moodleLinea()}${resumenHoy(list,pending)}<div class="md-actions" role="group" aria-label="Accesos rápidos"><button data-action="new" class="primary">＋ Añadir pendiente</button><button type="button" data-action="view" data-view="att">Pasar lista</button><button type="button" data-action="view" data-view="diary">Escribir en el diario</button><button type="button" data-action="view" data-view="notes">Tomar apuntes</button><button type="button" data-action="view" data-view="concentration">Concentrarme</button></div>${anilloSemana()}${window.DawCalendar?.noticeSummary()||''}${window.DawSmart?.daySummary(state.date)||''}
  <div class="ac-grid"><div class="ac-stack"><section class="ac-panel md-panel md-sched"><h2>Clases del día <small>· ${lessons.length}</small></h2>${academic.map(e=>`<p class="ac-alert">${E(e.text)}</p>`).join('')}${lessons.length?`<ol class="md-tl">${tl}</ol>`:empty('No hay clases programadas para esta fecha. ¡Día libre!')}</section>
  ${window.DawTarde?window.DawTarde.card(state.date):''}
  ${evs.length?`<section class="ac-panel md-panel md-sched"><h2>Exámenes y eventos del día</h2>${evs.map(t=>row(t)).join('')}</section>`:''}</div>
@@ -27079,7 +27079,7 @@ function djqRender(){
 <script id="fase22-perfil">
 (function(){
  'use strict';
- window.__APP_VER='v0.93 · Fase 79';
+ window.__APP_VER='v0.94 · Fase 81';
  var PK='daw_perfil', RK='daw_lectura_perfiles', FK='daw_moodle_foto';
  var $=function(id){ return document.getElementById(id); };
  var T=function(es,ca){ return window.__mpCA===true?ca:es; };
@@ -29618,6 +29618,74 @@ html[data-theme="dark"] .esp-a{color:#e6c987}html[data-theme="dark"] .esp-late,h
 </style>
 
 
+<style id="fase81-mejoras">
+/* Fase 81: lectura, jerarquía y calma. Solo apariencia. No cambia datos ni el acceso. */
+
+/* Hoy: anillo compacto en una fila y objetivo escondido */
+html:root:root:root body .md-ring{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px;padding:12px 14px;margin:12px 0}
+html:root:root:root body .md-ring svg{width:76px;height:76px}
+html:root:root:root body .md-ring h2{font-size:.9375rem;margin:0 0 4px}
+html:root:root:root body .md-ring ul{gap:2px;font-size:.875rem}
+html:root:root:root body .md-ring small{margin-left:4px}
+html:root:root:root body .md-ring .f79-leyenda{min-width:0}
+html:root:root:root body .md-ring .f79-aj{margin-top:6px}
+html:root:root:root body .md-ring .f79-aj>summary{display:inline-block;cursor:pointer;font-size:.8125rem;color:#4d5a52;padding:8px 0;min-height:32px;list-style:none;text-decoration:underline;text-decoration-color:#c9b896;text-underline-offset:3px}
+html:root:root:root body .md-ring .f79-aj>summary::-webkit-details-marker{display:none}
+html:root:root:root body .md-ring .f79-meta{margin:2px 0 0;display:flex;align-items:center;gap:8px;font-size:.8125rem;color:#4d5a52}
+html:root:root:root body .md-ring .f79-meta select{max-width:9rem}
+@media (max-width:480px){html:root:root:root body .md-ring{flex-direction:initial;align-items:center}}
+
+/* Hoy: la fecha deja de repetirse; el selector queda como un icono de calendario */
+html:root:root:root body .md-hero input[type=date]{width:46px;min-width:0;padding:0;color:transparent;text-indent:-999px;overflow:hidden;cursor:pointer}
+html:root:root:root body .md-hero input[type=date]::-webkit-datetime-edit{display:none}
+html:root:root:root body .md-hero input[type=date]::-webkit-calendar-picker-indicator{margin:0 auto;opacity:.8;cursor:pointer}
+
+/* Tareas: una acción principal, mover y el resto en «Más» */
+html:root:root:root body .ac-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html:root:root:root body .ac-actions .f81-main{background:#1f3d33;color:#fff;border-color:#1f3d33}
+html:root:root:root body .ac-actions .f81-main:hover{background:#2a5145}
+html:root:root:root body .f81-mas{position:relative}
+html:root:root:root body .f81-mas>summary{list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid rgba(60,50,30,.22);border-radius:10px;background:#fffdf8;font:inherit;font-size:.9375rem;color:#1f3d33}
+html:root:root:root body .f81-mas>summary::-webkit-details-marker{display:none}
+html:root:root:root body .f81-mas[open]>summary{background:#f3efe4}
+html:root:root:root body .f81-menu{display:grid;gap:6px;margin-top:8px;padding:10px;border:1px solid rgba(60,50,30,.16);border-radius:12px;background:#fffdf8;min-width:13rem}
+html:root:root:root body .f81-menu button{width:100%;justify-content:flex-start;text-align:left}
+
+/* Lectura: nada por debajo de 12 px y menos espaciado en frases largas */
+html:root:root:root body .sidebar .sb-nav-h{font-size:max(12px,.75rem);letter-spacing:.04em}
+html:root:root:root body .lg-foot,html:root:root:root body .lg-copy,html:root:root:root body .lg-copy-fixed{letter-spacing:.03em}
+html:root:root:root body .lg-copy,html:root:root:root body .lg-copy-fixed{text-transform:none;font-size:max(12px,.75rem)}
+html:root:root:root body .lg-foot .lg-link,html:root:root:root body .lg-mini .lg-link{font-size:max(12px,.75rem)}
+
+/* Menos decoración que simula «en directo» */
+html:root:root:root body .adx-live i{animation:none}
+html:root:root:root body .live-clock-sec{display:none}
+@media (prefers-reduced-motion:reduce){html:root:root:root body .md-ring .f79-arco{animation:none}}
+
+/* Bordes de acento sobre esquinas redondeadas: un borde fino y un tinte suave */
+html:root:root:root body .mdl-card::before,html:root:root:root body .cq-hero::before,html:root:root:root body .cg-hero::before,html:root:root:root body .rt .rt-b::before,html:root:root:root body #content .cc-next::before,html:root:root:root body #content .event-list .event-item::after{width:auto;height:0;display:none}
+html:root:root:root body .mdl-card,html:root:root:root body .cq-hero,html:root:root:root body .cg-hero,html:root:root:root body .rt .rt-b,html:root:root:root body #content .cc-next,html:root:root:root body #content .event-list .event-item{background-image:linear-gradient(rgba(184,155,94,.07),rgba(184,155,94,.07))}
+
+/* Más lectura: rótulos del menú y etiquetas pequeñas a 12 px */
+html:root:root:root body .sidebar .sb-nav-h,html:root:root:root body .sidebar .sidebar-nav .sb-nav-h,html:root:root:root body .sidebar .nav-h{font-size:12px!important;letter-spacing:.08em!important;color:#6f5620}
+html:root:root:root:root:root body span.now-k,html:root:root:root body .gn-n,html:root:root:root body .now-k,html:root:root:root body .mini-toggle,html:root:root:root body .nav-badge{font-size:max(12px,.75rem)!important}
+html:root:root:root body .lg-foot .lg-sep{color:#a88b4a}
+/* Bordes de acento gruesos sobre esquinas redondeadas: borde fino y el mismo color */
+html:root:root:root body #appContent #content .ac .md-hero,html:root:root:root body .now-card,html:root:root:root body #appContent .now-card{border-top-width:1px!important;border-left-width:1px!important}
+
+/* Modo oscuro de lo nuevo */
+html:root:root:root[data-theme="dark"] body .f81-menu,html:root:root:root[data-theme="dark"] body .md-ring{background:#1d2528;border-color:rgba(255,255,255,.14)}
+html:root:root:root[data-theme="dark"] body .f81-mas>summary{background:#263033;color:#e8ece9;border-color:rgba(255,255,255,.2)}
+html:root:root:root[data-theme="dark"] body .f81-mas[open]>summary{background:#2f3b3f}
+html:root:root:root[data-theme="dark"] body .ac-actions .f81-main{background:#3c7a64;border-color:#3c7a64;color:#fff}
+html:root:root:root[data-theme="dark"] body .md-ring .f79-aj>summary,html:root:root:root[data-theme="dark"] body .md-ring .f79-meta,html:root:root:root[data-theme="dark"] body .md-ring small{color:#c4cec8}
+html:root:root:root[data-theme="dark"] body .md-ring .f79-pista{stroke:rgba(255,255,255,.14)}
+html:root:root:root[data-theme="dark"] body .md-ring .f79-arco.a1,html:root:root:root[data-theme="dark"] body .md-ring li.a1::before{stroke:#8fc5ad;background-color:#8fc5ad}
+html:root:root:root[data-theme="dark"] body .md-ring .f79-arco.a2{stroke:#a9c4b4}
+html:root:root:root[data-theme="dark"] body .md-ring li.a2::before{background-color:#a9c4b4}
+html:root:root:root[data-theme="dark"] body .md-ring .f79-arco.a3{stroke:#dcc583}
+html:root:root:root[data-theme="dark"] body .md-ring li.a3::before{background-color:#dcc583}
+</style>
 </body></html><style>
 #loginScreen .login-box .login-access-row{display:flex!important;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px auto 0;white-space:nowrap}
 #loginScreen .login-box .login-access-row #loginModeBtn,#loginScreen .login-box .login-access-row #redAskBtn{display:inline-flex!important;flex:0 0 auto;width:auto!important;min-width:0;margin:0!important;padding:3px 0;white-space:nowrap}
